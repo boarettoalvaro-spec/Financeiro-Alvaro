@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Finanças - Álvaro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js via CDN. Os dados e toda a lógica do dashboard estão incorporados neste arquivo. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-soft: #101019;
+      --card: rgba(26, 26, 36, 0.88);
+      --card-strong: #1a1a24;
+      --card-hover: #20202c;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.13);
+      --text: #f6f7fb;
+      --muted: #9ca3b4;
+      --muted-2: #6f7788;
+      --green: #30e3a2;
+      --blue: #4f8cff;
+      --orange: #ff9f43;
+      --red: #ff5e7a;
+      --purple: #a978ff;
+      --cyan: #4ed7e8;
+      --shadow: 0 22px 55px rgba(0, 0, 0, 0.34);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% -4%, rgba(79, 140, 255, 0.18), transparent 30%),
+        radial-gradient(circle at 94% 0%, rgba(48, 227, 162, 0.12), transparent 28%),
+        radial-gradient(circle at 55% 110%, rgba(169, 120, 255, 0.10), transparent 32%),
+        var(--bg);
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      width: min(1480px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 34px 0 52px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 28px;
+      animation: fadeUp .65s ease both;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border: 1px solid rgba(48, 227, 162, .24);
+      border-radius: 999px;
+      background: rgba(48, 227, 162, .07);
+      color: #8ff3cf;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 13px;
+    }
+    .pulse {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 14px rgba(48, 227, 162, .9);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.05;
+      letter-spacing: -0.045em;
+      font-weight: 800;
+    }
+    .subtitle {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 10px;
+      background: rgba(19, 19, 28, .78);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      box-shadow: 0 12px 34px rgba(0,0,0,.22);
+      backdrop-filter: blur(14px);
+    }
+
+    .segmented {
+      display: flex;
+      padding: 4px;
+      gap: 3px;
+      border-radius: 11px;
+      background: rgba(255,255,255,.04);
+    }
+    .filter-btn {
+      border: 0;
+      color: var(--muted);
+      background: transparent;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .22s ease;
+    }
+    .filter-btn:hover { color: var(--text); background: rgba(255,255,255,.05); }
+    .filter-btn.active {
+      color: white;
+      background: linear-gradient(135deg, rgba(79,140,255,.95), rgba(106,91,255,.95));
+      box-shadow: 0 7px 18px rgba(79,140,255,.24);
+    }
+
+    .month-select {
+      appearance: none;
+      min-width: 180px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #181823;
+      border-radius: 10px;
+      padding: 10px 36px 10px 12px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, #8e95a6 50%),
+        linear-gradient(135deg, #8e95a6 50%, transparent 50%);
+      background-position:
+        calc(100% - 16px) calc(50% - 2px),
+        calc(100% - 11px) calc(50% - 2px);
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+    .month-select:disabled { opacity: .45; cursor: not-allowed; }
+
+    .cycle-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: -6px 0 22px;
+      padding: 12px 14px;
+      color: var(--muted);
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(79,140,255,.055), rgba(48,227,162,.025));
+      animation: fadeUp .65s .06s ease both;
+    }
+    .cycle-note strong { color: #dce4ff; }
+    .cycle-note .quality {
+      color: #ffce8b;
+      white-space: nowrap;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card, .panel {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(29,29,41,.95), rgba(20,20,29,.93));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+    .kpi-card {
+      min-height: 166px;
+      padding: 21px;
+      animation: fadeUp .68s ease both;
+      transition: transform .25s ease, border-color .25s ease, background .25s ease;
+    }
+    .kpi-card:nth-child(2) { animation-delay: .07s; }
+    .kpi-card:nth-child(3) { animation-delay: .14s; }
+    .kpi-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--border-strong);
+      background: linear-gradient(145deg, rgba(34,34,47,.98), rgba(22,22,32,.96));
+    }
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      width: 150px; height: 150px;
+      right: -58px; top: -65px;
+      border-radius: 50%;
+      filter: blur(2px);
+      opacity: .18;
+    }
+    .kpi-credit::after { background: var(--blue); }
+    .kpi-entry::after { background: var(--green); }
+    .kpi-exit::after { background: var(--orange); }
+
+    .kpi-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi-label {
+      color: #c7ccda;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+    .icon {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 16px;
+    }
+    .kpi-credit .icon { color: #8eb3ff; background: rgba(79,140,255,.10); }
+    .kpi-entry .icon { color: #79efc6; background: rgba(48,227,162,.10); }
+    .kpi-exit .icon { color: #ffc071; background: rgba(255,159,67,.10); }
+
+    .kpi-value {
+      font-size: clamp(25px, 3vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 1.1;
+    }
+    .kpi-foot {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 12px;
+      color: var(--muted-2);
+      font-size: 11px;
+    }
+    .change {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .change.good { color: #81efc9; background: rgba(48,227,162,.09); }
+    .change.bad { color: #ff8ca1; background: rgba(255,94,122,.09); }
+    .change.neutral { color: #aeb5c5; background: rgba(255,255,255,.05); }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .span-6 { grid-column: span 6; }
+    .span-12 { grid-column: span 12; }
+
+    .panel {
+      padding: 20px;
+      min-height: 420px;
+      animation: fadeUp .72s .12s ease both;
+    }
+    .panel.rank { min-height: 450px; }
+    .panel.table-panel { min-height: auto; padding: 0; }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 10px;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: -.015em;
+    }
+    .panel-kicker {
+      margin-top: 6px;
+      color: var(--muted-2);
+      font-size: 11px;
+    }
+    .panel-total {
+      text-align: right;
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    .panel-total strong {
+      display: block;
+      margin-top: 4px;
+      color: var(--text);
+      font-size: 14px;
+      letter-spacing: -.02em;
+      text-transform: none;
+    }
+
+    .chart-wrap { position: relative; height: 300px; }
+    .rank .chart-wrap { height: 330px; }
+    .chart-fallback {
+      display: none;
+      position: absolute; inset: 0;
+      align-items: center; justify-content: center;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .insight {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255,255,255,.055);
+      background: rgba(255,255,255,.027);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+    .insight b { color: #e8ebf4; font-weight: 700; }
+    .insight-dot {
+      flex: 0 0 auto;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      margin-top: 5px;
+      background: var(--blue);
+      box-shadow: 0 0 11px rgba(79,140,255,.7);
+    }
+
+    .table-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 21px 22px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 900px; }
+    th {
+      padding: 13px 18px;
+      color: var(--muted-2);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,.018);
+    }
+    th:first-child, td:first-child { text-align: left; }
+    td {
+      padding: 15px 18px;
+      color: #d9ddea;
+      font-size: 12px;
+      font-weight: 550;
+      text-align: right;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+    tbody tr { transition: background .2s ease; }
+    tbody tr:hover { background: rgba(79,140,255,.035); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .month-cell { display: flex; align-items: center; gap: 8px; }
+    .partial-badge {
+      display: inline-flex;
+      padding: 4px 6px;
+      border-radius: 999px;
+      color: #ffc477;
+      background: rgba(255,159,67,.10);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .positive { color: #71e8bd; }
+    .negative { color: #ff8299; }
+    .margin-pill {
+      display: inline-flex;
+      justify-content: center;
+      min-width: 70px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .margin-pill.pos { color: #71e8bd; background: rgba(48,227,162,.09); }
+    .margin-pill.neg { color: #ff8299; background: rgba(255,94,122,.09); }
+    .margin-pill.na { color: var(--muted); background: rgba(255,255,255,.05); }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-top: 18px;
+      padding: 0 4px;
+      color: var(--muted-2);
+      font-size: 10px;
+      line-height: 1.6;
+    }
+    .footer strong { color: var(--muted); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 980px) {
+      .topbar { flex-direction: column; }
+      .filters { width: 100%; justify-content: space-between; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .span-6 { grid-column: span 12; }
+      .cycle-note { align-items: flex-start; flex-direction: column; }
+      .cycle-note .quality { white-space: normal; }
+    }
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 24px, 1480px); padding-top: 22px; }
+      .filters { align-items: stretch; }
+      .segmented { width: 100%; }
+      .filter-btn { flex: 1; }
+      .month-select { width: 100%; }
+      .panel { padding: 16px; }
+      .panel-header { flex-direction: column; }
+      .panel-total { text-align: left; }
+      .chart-wrap { height: 275px; }
+      .rank .chart-wrap { height: 315px; }
+      .footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow"><span class="pulse"></span> XP Financial Intelligence</div>
+        <h1>Finanças - Álvaro</h1>
+        <div class="subtitle" id="periodSubtitle">Consolidando período...</div>
+      </div>
+
+      <div class="filters" aria-label="Filtros globais de período">
+        <div class="segmented">
+          <button class="filter-btn active" data-mode="month">Mês</button>
+          <button class="filter-btn" data-mode="quarter">3 meses</button>
+          <button class="filter-btn" data-mode="all">Tudo</button>
+        </div>
+        <select id="monthSelect" class="month-select" aria-label="Mês de referência"></select>
+      </div>
+    </header>
+
+    <div class="cycle-note">
+      <span><strong>Regra do cartão:</strong> compras do dia 3 ao dia 2 foram agrupadas na competência da fatura seguinte.</span>
+      <span class="quality">⚠ Jan/26 e Jul/26 possuem cobertura parcial na base.</span>
+    </div>
+
+    <section class="kpi-grid">
+      <article class="kpi-card kpi-credit">
+        <div class="kpi-head"><span class="kpi-label">Total Gasto Crédito</span><span class="icon">◈</span></div>
+        <div class="kpi-value" id="kpiCredit">—</div>
+        <div class="kpi-foot"><span id="changeCredit" class="change neutral">—</span><span id="labelCredit">vs. período anterior</span></div>
+      </article>
+      <article class="kpi-card kpi-entry">
+        <div class="kpi-head"><span class="kpi-label">Entrada</span><span class="icon">↙</span></div>
+        <div class="kpi-value" id="kpiEntry">—</div>
+        <div class="kpi-foot"><span id="changeEntry" class="change neutral">—</span><span id="labelEntry">vs. período anterior</span></div>
+      </article>
+      <article class="kpi-card kpi-exit">
+        <div class="kpi-head"><span class="kpi-label">Saída</span><span class="icon">↗</span></div>
+        <div class="kpi-value" id="kpiExit">—</div>
+        <div class="kpi-foot"><span id="changeExit" class="change neutral">—</span><span id="labelExit">vs. período anterior</span></div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel span-6">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Gastos no crédito por categoria</h2>
+            <div class="panel-kicker">Distribuição da fatura por tipo de consumo</div>
+          </div>
+          <div class="panel-total">Total filtrado<strong id="totalCreditChart">—</strong></div>
+        </div>
+        <div class="chart-wrap"><canvas id="creditCategoryChart"></canvas><div class="chart-fallback"></div></div>
+        <div class="insight"><span class="insight-dot"></span><span id="insightCreditCategory">—</span></div>
+      </article>
+
+      <article class="panel span-6">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Gastos via PIX por categoria</h2>
+            <div class="panel-kicker">Somente PIX enviados no período</div>
+          </div>
+          <div class="panel-total">Total filtrado<strong id="totalPixChart">—</strong></div>
+        </div>
+        <div class="chart-wrap"><canvas id="pixCategoryChart"></canvas><div class="chart-fallback"></div></div>
+        <div class="insight"><span class="insight-dot" style="background:var(--green);box-shadow:0 0 11px rgba(48,227,162,.7)"></span><span id="insightPixCategory">—</span></div>
+      </article>
+
+      <article class="panel rank span-6">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Ranking de lugares — crédito</h2>
+            <div class="panel-kicker">Top 10 estabelecimentos por valor acumulado</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="creditMerchantChart"></canvas><div class="chart-fallback"></div></div>
+        <div class="insight"><span class="insight-dot" style="background:var(--orange);box-shadow:0 0 11px rgba(255,159,67,.65)"></span><span id="insightCreditMerchant">—</span></div>
+      </article>
+
+      <article class="panel rank span-6">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Ranking de PIX enviados</h2>
+            <div class="panel-kicker">Top 10 pessoas e empresas destinatárias</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="pixSentChart"></canvas><div class="chart-fallback"></div></div>
+        <div class="insight"><span class="insight-dot" style="background:var(--purple);box-shadow:0 0 11px rgba(169,120,255,.65)"></span><span id="insightPixSent">—</span></div>
+      </article>
+
+      <article class="panel rank span-12">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Ranking de PIX recebidos</h2>
+            <div class="panel-kicker">Top 10 pessoas e empresas remetentes</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="pixReceivedChart"></canvas><div class="chart-fallback"></div></div>
+        <div class="insight"><span class="insight-dot" style="background:var(--cyan);box-shadow:0 0 11px rgba(78,215,232,.65)"></span><span id="insightPixReceived">—</span></div>
+      </article>
+
+      <article class="panel table-panel span-12">
+        <div class="table-head">
+          <div>
+            <h2 class="panel-title">Resumo mensal detalhado</h2>
+            <div class="panel-kicker">Receita, custos, resultado e margem por competência</div>
+          </div>
+          <div class="panel-total">Critério de custo<strong>Saída + Crédito</strong></div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th>Receita</th>
+                <th>Saídas da conta</th>
+                <th>Crédito</th>
+                <th>Custo total</th>
+                <th>Lucro / Resultado</th>
+                <th>Margem</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyTable"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <div><strong>Fonte:</strong> arquivo “Conta XP - 1H”. 523 lançamentos de cartão + 229 movimentações de conta.</div>
+      <div><strong>Metodologia:</strong> entradas = valores positivos; saídas = valores negativos em módulo; custo total = saídas + gastos no crédito. Transferências entre contas foram mantidas conforme a base.</div>
+    </footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const creditData = [{"date":"2026-01-01","billMonth":"2026-01","merchant":"MLP*MAGALU GAZIN","category":"Conta Casa","value":464.76,"installment":"5 de 10"},{"date":"2026-02-01","billMonth":"2026-02","merchant":"MLP*MAGALU GAZIN","category":"Conta Casa","value":464.76,"installment":"6 de 10"},{"date":"2026-03-01","billMonth":"2026-03","merchant":"MLP*MAGALU GAZIN","category":"Conta Casa","value":464.76,"installment":"7 de 10"},{"date":"2026-04-01","billMonth":"2026-04","merchant":"MLP*MAGALU GAZIN","category":"Conta Casa","value":464.76,"installment":"8 de 10"},{"date":"2026-05-01","billMonth":"2026-05","merchant":"MLP*MAGALU GAZIN","category":"Conta Casa","value":464.76,"installment":"9 de 10"},{"date":"2026-06-01","billMonth":"2026-06","merchant":"MLP*MAGALU GAZIN","category":"Conta Casa","value":464.76,"installment":"10 de 10"},{"date":"2026-01-01","billMonth":"2026-01","merchant":"PGZ*LACASADOS","category":"Conta Casa","value":299.0,"installment":"4 de 10"},{"date":"2026-02-01","billMonth":"2026-02","merchant":"PGZ*LACASADOS","category":"Conta Casa","value":299.0,"installment":"5 de 10"},{"date":"2026-03-01","billMonth":"2026-03","merchant":"PGZ*LACASADOS","category":"Conta Casa","value":299.0,"installment":"6 de 10"},{"date":"2026-04-01","billMonth":"2026-04","merchant":"PGZ*LACASADOS","category":"Conta Casa","value":299.0,"installment":"7 de 10"},{"date":"2026-05-01","billMonth":"2026-05","merchant":"PGZ*LACASADOS","category":"Conta Casa","value":299.0,"installment":"8 de 10"},{"date":"2026-06-01","billMonth":"2026-06","merchant":"PGZ*LACASADOS","category":"Conta Casa","value":299.0,"installment":"9 de 10"},{"date":"2025-12-29","billMonth":"2026-01","merchant":"MP*DOCERIA","category":"Extra","value":21.5,"installment":"-"},{"date":"2025-12-29","billMonth":"2026-01","merchant":"CASA SAO BENEDITO LTDA","category":"Extra","value":8.0,"installment":"-"},{"date":"2025-12-29","billMonth":"2026-01","merchant":"MARCEL MOSTAZO PO","category":"Extra","value":12.39,"installment":"-"},{"date":"2025-12-29","billMonth":"2026-01","merchant":"MAIS ARTS","category":"Extra","value":39.8,"installment":"-"},{"date":"2025-12-29","billMonth":"2026-01","merchant":"CASAVANIAMALHAS","category":"Extra","value":29.9,"installment":"-"},{"date":"2025-12-30","billMonth":"2026-01","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":139.62,"installment":"-"},{"date":"2025-12-30","billMonth":"2026-01","merchant":"AD CORPUS","category":"Extra","value":104.0,"installment":"-"},{"date":"2025-12-31","billMonth":"2026-01","merchant":"TAKAHASHI MEDICARIO","category":"Extra","value":22.5,"installment":"-"},{"date":"2026-01-01","billMonth":"2026-01","merchant":"HOTEL GUARANY","category":"Extra","value":329.0,"installment":"-"},{"date":"2026-01-02","billMonth":"2026-01","merchant":"P6ESPACOLASERSP","category":"Conta Fixa","value":104.99,"installment":"-"},{"date":"2026-01-02","billMonth":"2026-01","merchant":"IFD*AES COMERCIO DE ALIME","category":"Extra","value":72.98,"installment":"-"},{"date":"2026-01-03","billMonth":"2026-02","merchant":"IFD*MARILIA FOOD SERVICES","category":"Extra","value":35.89,"installment":"-"},{"date":"2026-01-03","billMonth":"2026-02","merchant":"WS ADMINISTRADORA DE SERV","category":"Extra","value":179.52,"installment":"-"},{"date":"2026-01-03","billMonth":"2026-02","merchant":"XEQUE MATE RETRO BAR","category":"Extra","value":39.0,"installment":"-"},{"date":"2026-01-03","billMonth":"2026-02","merchant":"FARMA DAVI","category":"Farmácia","value":17.75,"installment":"-"},{"date":"2026-01-03","billMonth":"2026-02","merchant":"BAR CARLINHOS BIEER","category":"Extra","value":27.0,"installment":"-"},{"date":"2026-01-03","billMonth":"2026-02","merchant":"BAR CARLINHOS BIEER","category":"Extra","value":27.0,"installment":"-"},{"date":"2026-01-03","billMonth":"2026-02","merchant":"BAR CARLINHOS BIEER","category":"Extra","value":37.0,"installment":"-"},{"date":"2026-01-04","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":92.55,"installment":"-"},{"date":"2026-01-04","billMonth":"2026-02","merchant":"DROGARIA TOTAL","category":"Farmácia","value":109.6,"installment":"-"},{"date":"2026-01-04","billMonth":"2026-02","merchant":"DM          *SPOTIFY","category":"Conta Fixa","value":40.9,"installment":"-"},{"date":"2026-01-04","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":12.99,"installment":"-"},{"date":"2026-01-04","billMonth":"2026-02","merchant":"COBASI MARILIA","category":"Conta Casa","value":103.81,"installment":"-"},{"date":"2026-01-05","billMonth":"2026-02","merchant":"ESSENCIA UNICA","category":"Extra","value":48.0,"installment":"-"},{"date":"2026-01-05","billMonth":"2026-02","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":8.63,"installment":"-"},{"date":"2026-01-05","billMonth":"2026-02","merchant":"CASCA DE NOZ","category":"Extra","value":3.8,"installment":"-"},{"date":"2026-01-05","billMonth":"2026-02","merchant":"AMABILE","category":"Extra","value":66.06,"installment":"-"},{"date":"2026-01-07","billMonth":"2026-02","merchant":"BAR CARLINHOS BIEER","category":"Extra","value":32.0,"installment":"-"},{"date":"2026-01-07","billMonth":"2026-02","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":80.95,"installment":"-"},{"date":"2026-01-07","billMonth":"2026-02","merchant":"BAR CARLINHOS BIEER","category":"Extra","value":32.0,"installment":"-"},{"date":"2026-01-08","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":83.34,"installment":"-"},{"date":"2026-01-08","billMonth":"2026-02","merchant":"60972101EVERTON","category":"Extra","value":136.7,"installment":"-"},{"date":"2026-01-08","billMonth":"2026-02","merchant":"SEM PARAR","category":"Pedágio","value":313.11,"installment":"-"},{"date":"2026-01-09","billMonth":"2026-02","merchant":"AUTO POSTO EXPRES","category":"Combustível","value":217.58,"installment":"-"},{"date":"2026-01-09","billMonth":"2026-02","merchant":"DROGASIL2038","category":"Farmácia","value":10.49,"installment":"-"},{"date":"2026-01-09","billMonth":"2026-02","merchant":"AUTO POSTO AVENIDA ESME","category":"Combustível","value":145.92,"installment":"-"},{"date":"2026-01-10","billMonth":"2026-02","merchant":"IFD*I FERNANDES PIZZARIA","category":"Extra","value":249.99,"installment":"-"},{"date":"2026-01-10","billMonth":"2026-02","merchant":"IFD*53781678 ELEN CRIS","category":"Extra","value":38.99,"installment":"-"},{"date":"2026-01-12","billMonth":"2026-02","merchant":"BRENOCELL","category":"Extra","value":40.0,"installment":"-"},{"date":"2026-01-12","billMonth":"2026-02","merchant":"PAO PEROLA","category":"Extra","value":7.0,"installment":"-"},{"date":"2026-01-12","billMonth":"2026-02","merchant":"BURGER KING","category":"Extra","value":26.9,"installment":"-"},{"date":"2026-01-12","billMonth":"2026-02","merchant":"BUDDHADAIBUTSU","category":"Extra","value":139.9,"installment":"-"},{"date":"2026-01-12","billMonth":"2026-02","merchant":"10 DE DEZEMBRO","category":"Extra","value":161.08,"installment":"-"},{"date":"2026-01-13","billMonth":"2026-02","merchant":"BAR CARLINHOS BIEER","category":"Extra","value":25.0,"installment":"-"},{"date":"2026-01-13","billMonth":"2026-02","merchant":"BAR CARLINHOS BIEER","category":"Extra","value":25.0,"installment":"-"},{"date":"2026-01-14","billMonth":"2026-02","merchant":"IFD*MARILIA FOOD SERVICES","category":"Extra","value":117.59,"installment":"-"},{"date":"2026-01-15","billMonth":"2026-02","merchant":"JULIANA ALVES LOI","category":"Extra","value":2.99,"installment":"-"},{"date":"2026-01-15","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":232.4,"installment":"-"},{"date":"2026-01-15","billMonth":"2026-02","merchant":"AUTO POSTO HP RIO PRET","category":"Combustível","value":153.85,"installment":"-"},{"date":"2026-01-15","billMonth":"2026-02","merchant":"AUTO POSTO EXPRES","category":"Combustível","value":226.42,"installment":"-"},{"date":"2026-01-15","billMonth":"2026-02","merchant":"JOYCE DOS SANTOS PORCI","category":"Extra","value":27.97,"installment":"-"},{"date":"2026-01-15","billMonth":"2026-02","merchant":"MERCADOLIVRE*EXSHOP","category":"Extra","value":19.78,"installment":"-"},{"date":"2026-01-16","billMonth":"2026-02","merchant":"ERPBARE","category":"Extra","value":300.0,"installment":"-"},{"date":"2026-01-18","billMonth":"2026-02","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":32.06,"installment":"-"},{"date":"2026-01-18","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":12.99,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"HOTANDROLL","category":"Extra","value":39.32,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"BURGER KING","category":"Extra","value":34.8,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"APPLE.COM/BILL","category":"Conta Fixa","value":89.99,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"BURGER KING","category":"Extra","value":11.4,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"DIMED S/A - DISTR","category":"Extra","value":9.2,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"INDITEX BRASIL LT","category":"Extra","value":608.5,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"AUTO POSTO MILENI","category":"Combustível","value":266.85,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"53089734ANDRE","category":"Extra","value":21.45,"installment":"-"},{"date":"2026-01-21","billMonth":"2026-02","merchant":"CENTROAUTOMOTIVO","category":"Extra","value":15.5,"installment":"-"},{"date":"2026-01-22","billMonth":"2026-02","merchant":"IFD*47.432.140 JACQUELINE","category":"Extra","value":28.04,"installment":"-"},{"date":"2026-01-22","billMonth":"2026-02","merchant":"RAIA2767","category":"Farmácia","value":13.29,"installment":"-"},{"date":"2026-01-22","billMonth":"2026-02","merchant":"SUPERNORTE","category":"Extra","value":14.79,"installment":"-"},{"date":"2026-01-22","billMonth":"2026-02","merchant":"AUTO POSTO ESMERALDA","category":"Combustível","value":279.55,"installment":"-"},{"date":"2026-01-22","billMonth":"2026-02","merchant":"PET MIX PET SHOP","category":"Extra","value":96.9,"installment":"-"},{"date":"2026-01-22","billMonth":"2026-02","merchant":"MERCADOLIVRE*EXSHOP","category":"Extra","value":-19.78,"installment":"-"},{"date":"2026-01-23","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":286.85,"installment":"-"},{"date":"2026-01-24","billMonth":"2026-02","merchant":"MP*ADEGAREVOADA","category":"Extra","value":17.0,"installment":"-"},{"date":"2026-01-24","billMonth":"2026-02","merchant":"IFD*47271497 FELIPE RO","category":"Extra","value":265.99,"installment":"-"},{"date":"2026-01-25","billMonth":"2026-02","merchant":"DROGARIA NISSEI 2","category":"Farmácia","value":7.98,"installment":"-"},{"date":"2026-01-25","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":12.99,"installment":"-"},{"date":"2026-01-27","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":123.84,"installment":"-"},{"date":"2026-01-28","billMonth":"2026-02","merchant":"ESSENCIA UNICA","category":"Extra","value":52.0,"installment":"-"},{"date":"2026-01-29","billMonth":"2026-02","merchant":"IFD*MARILIA FOOD SERVICES","category":"Extra","value":106.59,"installment":"-"},{"date":"2026-01-29","billMonth":"2026-02","merchant":"CELIA DOMINGOS DE OLIVE","category":"Extra","value":27.0,"installment":"-"},{"date":"2026-01-30","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":290.52,"installment":"-"},{"date":"2026-01-30","billMonth":"2026-02","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":112.14,"installment":"-"},{"date":"2026-01-31","billMonth":"2026-02","merchant":"AUTO POSTO EXPRES","category":"Combustível","value":19.0,"installment":"-"},{"date":"2026-01-31","billMonth":"2026-02","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":72.68,"installment":"-"},{"date":"2026-02-02","billMonth":"2026-02","merchant":"LAVANDERIA AQUA SEC","category":"Extra","value":54.23,"installment":"-"},{"date":"2026-02-02","billMonth":"2026-02","merchant":"DALLAS MARILIA","category":"Combustível","value":270.45,"installment":"-"},{"date":"2026-02-02","billMonth":"2026-02","merchant":"SUPERMERCADO SERVE TODO","category":"Conta Casa","value":55.9,"installment":"-"},{"date":"2026-02-02","billMonth":"2026-02","merchant":"ESPACOLASER - SP - MAR","category":"Conta Fixa","value":104.99,"installment":"-"},{"date":"2026-02-02","billMonth":"2026-02","merchant":"ESSENCIA UNICA","category":"Extra","value":97.0,"installment":"-"},{"date":"2026-02-03","billMonth":"2026-03","merchant":"FIRMEX CENTRO AUTOMOTI","category":"Extra","value":600.0,"installment":"-"},{"date":"2026-02-03","billMonth":"2026-03","merchant":"MP*ADEGAREVOADA","category":"Extra","value":33.0,"installment":"-"},{"date":"2026-02-03","billMonth":"2026-03","merchant":"SILVIO CESAR ANTONIO D","category":"Extra","value":25.0,"installment":"-"},{"date":"2026-02-03","billMonth":"2026-03","merchant":"JULIANA ALVES LOI","category":"Extra","value":14.72,"installment":"-"},{"date":"2026-02-03","billMonth":"2026-03","merchant":"JULIANA ALVES LOI","category":"Extra","value":16.48,"installment":"-"},{"date":"2026-02-04","billMonth":"2026-03","merchant":"MERCADOLIVRE*OCLOCKSTORE","category":"Extra","value":26.7,"installment":"-"},{"date":"2026-02-04","billMonth":"2026-03","merchant":"DM*SPOTIFY","category":"Conta Fixa","value":40.9,"installment":"-"},{"date":"2026-02-05","billMonth":"2026-03","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":74.61,"installment":"-"},{"date":"2026-02-05","billMonth":"2026-03","merchant":"FARMA G","category":"Farmácia","value":8.09,"installment":"-"},{"date":"2026-02-06","billMonth":"2026-03","merchant":"AUTO POSTO EXPRES","category":"Combustível","value":109.43,"installment":"-"},{"date":"2026-02-06","billMonth":"2026-03","merchant":"MARES DO SUL","category":"Extra","value":206.76,"installment":"-"},{"date":"2026-02-06","billMonth":"2026-03","merchant":"MARES DO SUL","category":"Extra","value":11.99,"installment":"-"},{"date":"2026-02-06","billMonth":"2026-03","merchant":"DCK ZELINA LTDA","category":"Extra","value":147.0,"installment":"-"},{"date":"2026-02-07","billMonth":"2026-03","merchant":"AMP*AUTO POSTO ILHA DO","category":"Combustível","value":241.63,"installment":"-"},{"date":"2026-02-07","billMonth":"2026-03","merchant":"BOITUVA COMERCIO DE CO","category":"Extra","value":30.98,"installment":"-"},{"date":"2026-02-08","billMonth":"2026-03","merchant":"SEM PARAR","category":"Pedágio","value":490.0,"installment":"-"},{"date":"2026-02-08","billMonth":"2026-03","merchant":"APPLECOMBILL","category":"Conta Fixa","value":89.99,"installment":"-"},{"date":"2026-02-09","billMonth":"2026-03","merchant":"KIWIFY*SUMMITFY","category":"Extra","value":400.0,"installment":"-"},{"date":"2026-02-09","billMonth":"2026-03","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":12.99,"installment":"-"},{"date":"2026-02-09","billMonth":"2026-03","merchant":"KIWIFY *SPESEUPROX","category":"Extra","value":192.4,"installment":"-"},{"date":"2026-02-10","billMonth":"2026-03","merchant":"RAIA1501","category":"Farmácia","value":31.48,"installment":"-"},{"date":"2026-02-10","billMonth":"2026-03","merchant":"CENTROAUTOMOTIVO","category":"Extra","value":119.0,"installment":"-"},{"date":"2026-02-10","billMonth":"2026-03","merchant":"APPLECOMBILL","category":"Conta Fixa","value":5.9,"installment":"-"},{"date":"2026-02-11","billMonth":"2026-03","merchant":"AUTO POSTO AVENIDA ESME","category":"Combustível","value":100.0,"installment":"-"},{"date":"2026-02-12","billMonth":"2026-03","merchant":"JOYCE DOS SANTOS PORCI","category":"Extra","value":30.96,"installment":"-"},{"date":"2026-02-12","billMonth":"2026-03","merchant":"SAO VALENTIM DROGARIA L","category":"Farmácia","value":44.39,"installment":"-"},{"date":"2026-02-12","billMonth":"2026-03","merchant":"JULIANA ALVES LOI","category":"Extra","value":39.04,"installment":"-"},{"date":"2026-02-12","billMonth":"2026-03","merchant":"AMP*POSTO PAROQUIA LTD","category":"Combustível","value":230.07,"installment":"-"},{"date":"2026-02-12","billMonth":"2026-03","merchant":"BAR AMINESIA","category":"Extra","value":21.0,"installment":"-"},{"date":"2026-02-13","billMonth":"2026-03","merchant":"RAIA2152","category":"Farmácia","value":277.32,"installment":"-"},{"date":"2026-02-14","billMonth":"2026-03","merchant":"UBER * PENDING","category":"Extra","value":54.99,"installment":"-"},{"date":"2026-02-14","billMonth":"2026-03","merchant":"IFD*53.781.678 ELEN CRIST","category":"Extra","value":74.88,"installment":"-"},{"date":"2026-02-14","billMonth":"2026-03","merchant":"ZIG*CASA ARRAIA","category":"Extra","value":342.5,"installment":"-"},{"date":"2026-02-14","billMonth":"2026-03","merchant":"RESTAURANTE E LAN","category":"Extra","value":22.5,"installment":"-"},{"date":"2026-02-14","billMonth":"2026-03","merchant":"AMP*POSTO PAROQUIA LTD","category":"Combustível","value":245.0,"installment":"-"},{"date":"2026-02-14","billMonth":"2026-03","merchant":"RODOPOSTO MARISTE","category":"Combustível","value":113.3,"installment":"-"},{"date":"2026-02-14","billMonth":"2026-03","merchant":"AMP*POSTO PAROQUIA LTD","category":"Combustível","value":56.35,"installment":"-"},{"date":"2026-02-15","billMonth":"2026-03","merchant":"UBER * PENDING","category":"Extra","value":49.11,"installment":"-"},{"date":"2026-02-15","billMonth":"2026-03","merchant":"ZIG*CARNAVAL NA CIDADE","category":"Extra","value":19.0,"installment":"-"},{"date":"2026-02-15","billMonth":"2026-03","merchant":"UBER * PENDING","category":"Extra","value":22.72,"installment":"-"},{"date":"2026-02-16","billMonth":"2026-03","merchant":"IFD*OSNIR HAMBURGER - ZEL","category":"Extra","value":165.0,"installment":"-"},{"date":"2026-02-16","billMonth":"2026-03","merchant":"RODOPOSTO MARISTELA","category":"Combustível","value":80.01,"installment":"-"},{"date":"2026-02-16","billMonth":"2026-03","merchant":"CENTRO AUTOMOTIVO OLIM","category":"Extra","value":120.93,"installment":"-"},{"date":"2026-02-19","billMonth":"2026-03","merchant":"SEU BATISTA CHOPP E LA","category":"Extra","value":90.0,"installment":"-"},{"date":"2026-02-19","billMonth":"2026-03","merchant":"CORTES PREMIUM CHIMARRAO","category":"Extra","value":77.55,"installment":"-"},{"date":"2026-02-19","billMonth":"2026-03","merchant":"TOTAL PRODUTOS AG","category":"Extra","value":35.9,"installment":"-"},{"date":"2026-02-20","billMonth":"2026-03","merchant":"RAIA2152","category":"Farmácia","value":47.22,"installment":"-"},{"date":"2026-02-20","billMonth":"2026-03","merchant":"CIRURGICA","category":"Extra","value":39.9,"installment":"-"},{"date":"2026-02-21","billMonth":"2026-03","merchant":"CHAPLIN REST PIZZARIA","category":"Extra","value":176.0,"installment":"-"},{"date":"2026-02-21","billMonth":"2026-03","merchant":"MERCADO VENEZA","category":"Extra","value":47.94,"installment":"-"},{"date":"2026-02-21","billMonth":"2026-03","merchant":"AMP*POSTO PAROQUIA LTD","category":"Extra","value":142.31,"installment":"-"},{"date":"2026-02-21","billMonth":"2026-03","merchant":"HOTANDROLL","category":"Extra","value":59.33,"installment":"-"},{"date":"2026-02-21","billMonth":"2026-03","merchant":"JFM PRODUTOS ALIM","category":"Extra","value":16.8,"installment":"-"},{"date":"2026-02-21","billMonth":"2026-03","merchant":"ADMINISTRADORA","category":"Extra","value":15.0,"installment":"-"},{"date":"2026-02-22","billMonth":"2026-03","merchant":"AMP*AUTO POSTO ILHA DO","category":"Combustível","value":170.69,"installment":"-"},{"date":"2026-02-22","billMonth":"2026-03","merchant":"BRASILORIGENS","category":"Extra","value":4.95,"installment":"-"},{"date":"2026-02-23","billMonth":"2026-03","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":99.9,"installment":"-"},{"date":"2026-02-23","billMonth":"2026-03","merchant":"RAIA2152","category":"Farmácia","value":78.55,"installment":"-"},{"date":"2026-02-23","billMonth":"2026-03","merchant":"ESSENCIA UNICA","category":"Extra","value":32.0,"installment":"-"},{"date":"2026-02-25","billMonth":"2026-03","merchant":"GASTRONOMIA VIA MINEIRA","category":"Extra","value":17.0,"installment":"-"},{"date":"2026-02-25","billMonth":"2026-03","merchant":"RODOSERVSTAR","category":"Combustível","value":21.8,"installment":"-"},{"date":"2026-02-25","billMonth":"2026-03","merchant":"QUEIROZ E ASKINIS","category":"Extra","value":144.48,"installment":"-"},{"date":"2026-02-25","billMonth":"2026-03","merchant":"MARES DO SUL","category":"Extra","value":220.03,"installment":"-"},{"date":"2026-02-26","billMonth":"2026-03","merchant":"T PARKS SERVICOS","category":"Extra","value":48.0,"installment":"-"},{"date":"2026-02-26","billMonth":"2026-03","merchant":"NUTRIFOOD COMERCI","category":"Extra","value":127.8,"installment":"-"},{"date":"2026-02-26","billMonth":"2026-03","merchant":"LOCALIZA RAC ACMII0","category":"Extra","value":298.15,"installment":"-"},{"date":"2026-02-26","billMonth":"2026-03","merchant":"POSTO DALLAS","category":"Combustível","value":70.03,"installment":"-"},{"date":"2026-02-26","billMonth":"2026-03","merchant":"BOITUVA COMERCIO DE CO","category":"Extra","value":25.98,"installment":"-"},{"date":"2026-02-26","billMonth":"2026-03","merchant":"AUTO POSTO ABENCO","category":"Combustível","value":196.04,"installment":"-"},{"date":"2026-02-26","billMonth":"2026-03","merchant":"CONVENIENCIA","category":"Extra","value":36.38,"installment":"-"},{"date":"2026-02-27","billMonth":"2026-03","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":82.84,"installment":"-"},{"date":"2026-02-27","billMonth":"2026-03","merchant":"MERCADOLIVRE*LETDECOR","category":"Extra","value":305.92,"installment":"-"},{"date":"2026-02-27","billMonth":"2026-03","merchant":"MERCADOLIVRE*2PRODUTOS","category":"Extra","value":361.74,"installment":"-"},{"date":"2026-02-27","billMonth":"2026-03","merchant":"AMP*AUTO POSTO ILHA DO","category":"Combustível","value":163.01,"installment":"-"},{"date":"2026-02-28","billMonth":"2026-03","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":495.52,"installment":"-"},{"date":"2026-02-28","billMonth":"2026-03","merchant":"BAR DO AMORIM","category":"Extra","value":65.0,"installment":"-"},{"date":"2026-02-28","billMonth":"2026-03","merchant":"RAIA350","category":"Farmácia","value":44.53,"installment":"-"},{"date":"2026-02-28","billMonth":"2026-03","merchant":"SWIFT MARILIA","category":"Extra","value":242.39,"installment":"-"},{"date":"2026-03-01","billMonth":"2026-03","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":234.64,"installment":"-"},{"date":"2026-03-01","billMonth":"2026-03","merchant":"AUTO POSTO EXPRES","category":"Combustível","value":25.0,"installment":"-"},{"date":"2026-03-02","billMonth":"2026-03","merchant":"JULIANA ALVES LOI","category":"Extra","value":48.1,"installment":"-"},{"date":"2026-03-02","billMonth":"2026-03","merchant":"IFD*MARILIA POINT COME","category":"Extra","value":133.04,"installment":"-"},{"date":"2026-03-02","billMonth":"2026-03","merchant":"IFD*MARILIA POINT COME","category":"Extra","value":135.77,"installment":"-"},{"date":"2026-03-02","billMonth":"2026-03","merchant":"CONTA VIVO","category":"Extra","value":102.03,"installment":"-"},{"date":"2026-03-02","billMonth":"2026-03","merchant":"ESPACOLASER - SP - MAR","category":"Conta Fixa","value":104.99,"installment":"-"},{"date":"2026-03-03","billMonth":"2026-04","merchant":"IFD*50.571.536 TEREZINHA","category":"Extra","value":100.71,"installment":"-"},{"date":"2026-03-03","billMonth":"2026-04","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":55.79,"installment":"-"},{"date":"2026-03-03","billMonth":"2026-04","merchant":"MARPELEMBALAGENS","category":"Extra","value":200.0,"installment":"-"},{"date":"2026-03-03","billMonth":"2026-04","merchant":"CONFIANCA ESMERAL","category":"Extra","value":11.98,"installment":"-"},{"date":"2026-03-04","billMonth":"2026-04","merchant":"DM*SPOTIFY","category":"Conta Fixa","value":40.9,"installment":"-"},{"date":"2026-03-04","billMonth":"2026-04","merchant":"COBASI MARILIA","category":"Extra","value":97.81,"installment":"-"},{"date":"2026-03-04","billMonth":"2026-04","merchant":"AMP*POSTO PAROQUIA LTD","category":"Combustível","value":243.74,"installment":"-"},{"date":"2026-03-05","billMonth":"2026-04","merchant":"HABIB'S","category":"Extra","value":66.77,"installment":"-"},{"date":"2026-03-05","billMonth":"2026-04","merchant":"DYFAROLL","category":"Extra","value":100.0,"installment":"-"},{"date":"2026-03-05","billMonth":"2026-04","merchant":"MARPELEMBALAGENS","category":"Extra","value":9.9,"installment":"-"},{"date":"2026-03-05","billMonth":"2026-04","merchant":"LOCALIZA FLEET SA-VCMA","category":"Cartão Vic","value":1929.0,"installment":"1 de 10"},{"date":"2026-04-05","billMonth":"2026-05","merchant":"LOCALIZA FLEET SA-VCMA","category":"Cartão Vic","value":1929.0,"installment":"2 de 10"},{"date":"2026-05-05","billMonth":"2026-06","merchant":"LOCALIZA FLEET SA-VCMA","category":"Cartão Vic","value":1929.0,"installment":"3 de 10"},{"date":"2026-06-05","billMonth":"2026-07","merchant":"LOCALIZA FLEET SA-VCMA","category":"Cartão Vic","value":1929.0,"installment":"4 de 10"},{"date":"2026-03-06","billMonth":"2026-04","merchant":"IFD*53.781.678 ELEN CRIST","category":"Extra","value":30.88,"installment":"-"},{"date":"2026-03-06","billMonth":"2026-04","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":585.0,"installment":"-"},{"date":"2026-03-06","billMonth":"2026-04","merchant":"BELLA RIO BRANCO","category":"Extra","value":20.3,"installment":"-"},{"date":"2026-03-06","billMonth":"2026-04","merchant":"RAIA2152","category":"Farmácia","value":37.9,"installment":"-"},{"date":"2026-03-07","billMonth":"2026-04","merchant":"IFD*MARILIA FOOD SERVICES","category":"Extra","value":69.69,"installment":"-"},{"date":"2026-03-08","billMonth":"2026-04","merchant":"SEM PARAR","category":"Pedágio","value":342.71,"installment":"-"},{"date":"2026-03-08","billMonth":"2026-04","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":95.65,"installment":"-"},{"date":"2026-03-08","billMonth":"2026-04","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":70.29,"installment":"-"},{"date":"2026-03-08","billMonth":"2026-04","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":63.99,"installment":"-"},{"date":"2026-03-08","billMonth":"2026-04","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":19.0,"installment":"-"},{"date":"2026-03-08","billMonth":"2026-04","merchant":"IFD*I FERNANDES PIZZARIA","category":"Extra","value":301.79,"installment":"-"},{"date":"2026-03-08","billMonth":"2026-04","merchant":"CACAU SHOW","category":"Extra","value":59.98,"installment":"-"},{"date":"2026-03-09","billMonth":"2026-04","merchant":"MAMAS","category":"Extra","value":66.0,"installment":"-"},{"date":"2026-03-10","billMonth":"2026-04","merchant":"IONEIDE MORAES MARTINS","category":"Extra","value":53.9,"installment":"-"},{"date":"2026-03-10","billMonth":"2026-04","merchant":"APPLECOMBILL","category":"Extra","value":5.9,"installment":"-"},{"date":"2026-03-10","billMonth":"2026-04","merchant":"CAFE DO FEIRANTE","category":"Extra","value":4.99,"installment":"-"},{"date":"2026-03-10","billMonth":"2026-04","merchant":"MP*MERCADOLIVRE","category":"Cartão Vic","value":578.12,"installment":"1 de 10"},{"date":"2026-04-10","billMonth":"2026-05","merchant":"MP*MERCADOLIVRE","category":"Cartão Vic","value":578.1,"installment":"2 de 10"},{"date":"2026-05-10","billMonth":"2026-06","merchant":"MP*MERCADOLIVRE","category":"Cartão Vic","value":578.1,"installment":"3 de 10"},{"date":"2026-06-10","billMonth":"2026-07","merchant":"MP*MERCADOLIVRE","category":"Cartão Vic","value":578.1,"installment":"4 de 10"},{"date":"2026-03-11","billMonth":"2026-04","merchant":"HERING STORE","category":"Extra","value":99.99,"installment":"-"},{"date":"2026-03-12","billMonth":"2026-04","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":129.82,"installment":"-"},{"date":"2026-03-13","billMonth":"2026-04","merchant":"CASA DO ENCANADOR","category":"Extra","value":110.0,"installment":"-"},{"date":"2026-03-13","billMonth":"2026-04","merchant":"JAIC AUTOPOSTO LT","category":"Combustível","value":14.9,"installment":"-"},{"date":"2026-03-13","billMonth":"2026-04","merchant":"PERFUMARIA GOYA","category":"Extra","value":204.68,"installment":"-"},{"date":"2026-03-13","billMonth":"2026-04","merchant":"AUTO POSTO AVENIDA ESME","category":"Combustível","value":272.37,"installment":"-"},{"date":"2026-03-13","billMonth":"2026-04","merchant":"IONEIDE MORAES MARTINS","category":"Extra","value":52.0,"installment":"-"},{"date":"2026-03-14","billMonth":"2026-04","merchant":"AUFA CHOPERIA MARILIA","category":"Extra","value":404.17,"installment":"-"},{"date":"2026-03-14","billMonth":"2026-04","merchant":"UBER* PENDING","category":"Extra","value":10.97,"installment":"-"},{"date":"2026-03-14","billMonth":"2026-04","merchant":"ANTONYFELIPEDE","category":"Extra","value":48.0,"installment":"-"},{"date":"2026-03-14","billMonth":"2026-04","merchant":"UBER * PENDING","category":"Extra","value":8.93,"installment":"-"},{"date":"2026-03-14","billMonth":"2026-04","merchant":"SEU GREGO","category":"Extra","value":16.5,"installment":"-"},{"date":"2026-03-15","billMonth":"2026-04","merchant":"32396011RUBIA","category":"Extra","value":79.5,"installment":"-"},{"date":"2026-03-16","billMonth":"2026-04","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":67.06,"installment":"-"},{"date":"2026-03-16","billMonth":"2026-04","merchant":"ESSENCIA UNICA","category":"Extra","value":70.0,"installment":"-"},{"date":"2026-03-17","billMonth":"2026-04","merchant":"FARMACIA BOA FORMA","category":"Extra","value":153.0,"installment":"-"},{"date":"2026-03-17","billMonth":"2026-04","merchant":"ESSENCIA UNICA","category":"Extra","value":52.0,"installment":"-"},{"date":"2026-03-17","billMonth":"2026-04","merchant":"PAO DE ACUCAR-2474","category":"Conta Casa","value":171.85,"installment":"-"},{"date":"2026-03-17","billMonth":"2026-04","merchant":"LOJAS RENNER FL 1","category":"Extra","value":169.8,"installment":"-"},{"date":"2026-03-18","billMonth":"2026-04","merchant":"CEA MAR 573 ECPC","category":"Extra","value":149.99,"installment":"-"},{"date":"2026-03-18","billMonth":"2026-04","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":33.3,"installment":"-"},{"date":"2026-03-18","billMonth":"2026-04","merchant":"HERING STORE","category":"Extra","value":229.97,"installment":"-"},{"date":"2026-03-19","billMonth":"2026-04","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":26.64,"installment":"-"},{"date":"2026-03-19","billMonth":"2026-04","merchant":"CARDOSO E CARDOSO","category":"Extra","value":7.9,"installment":"-"},{"date":"2026-03-19","billMonth":"2026-04","merchant":"CELIA DOMINGOS DE OLIVE","category":"Extra","value":57.0,"installment":"-"},{"date":"2026-03-21","billMonth":"2026-04","merchant":"LOJAS RENNER FL 1","category":"Extra","value":79.9,"installment":"-"},{"date":"2026-03-21","billMonth":"2026-04","merchant":"PAO DE ACUCAR-2474","category":"Conta Casa","value":103.69,"installment":"-"},{"date":"2026-03-22","billMonth":"2026-04","merchant":"IFD*MARILIA FOOD SERVI","category":"Extra","value":36.24,"installment":"-"},{"date":"2026-03-23","billMonth":"2026-04","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":27.99,"installment":"-"},{"date":"2026-03-23","billMonth":"2026-04","merchant":"CASA DO ENCANADOR","category":"Extra","value":12.0,"installment":"-"},{"date":"2026-03-23","billMonth":"2026-04","merchant":"LAVANDERIA AQUA SEC","category":"Extra","value":120.72,"installment":"-"},{"date":"2026-03-24","billMonth":"2026-04","merchant":"RIZZO P*RIZZO PARKING","category":"Extra","value":5.0,"installment":"-"},{"date":"2026-03-24","billMonth":"2026-04","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":119.1,"installment":"-"},{"date":"2026-03-25","billMonth":"2026-04","merchant":"CHURRASCARIA CHIMARRAO GR","category":"Extra","value":74.4,"installment":"-"},{"date":"2026-03-25","billMonth":"2026-04","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":439.9,"installment":"-"},{"date":"2026-03-25","billMonth":"2026-04","merchant":"IONEIDE MORAES MARTINS","category":"Extra","value":28.0,"installment":"-"},{"date":"2026-03-25","billMonth":"2026-04","merchant":"PIZZARIA BABBOS","category":"Extra","value":426.6,"installment":"-"},{"date":"2026-03-26","billMonth":"2026-04","merchant":"XEQUE MATE RETRO BAR LT","category":"Extra","value":30.0,"installment":"-"},{"date":"2026-03-26","billMonth":"2026-04","merchant":"XEQUE MATE RETRO BAR LT","category":"Extra","value":45.0,"installment":"-"},{"date":"2026-03-26","billMonth":"2026-04","merchant":"ZARA BRASIL LTDA","category":"Extra","value":373.0,"installment":"-"},{"date":"2026-03-27","billMonth":"2026-04","merchant":"MERCADOLIVRE*JPPARTS","category":"Extra","value":344.88,"installment":"-"},{"date":"2026-03-27","billMonth":"2026-04","merchant":"DL*UBERRIDES","category":"Extra","value":5.25,"installment":"-"},{"date":"2026-03-28","billMonth":"2026-04","merchant":"PG *NUTURE COMERCIO DE","category":"Conta Fixa","value":478.0,"installment":"-"},{"date":"2026-03-28","billMonth":"2026-04","merchant":"BOTEQUIM","category":"Extra","value":199.41,"installment":"-"},{"date":"2026-03-28","billMonth":"2026-04","merchant":"COBASI MARILIA","category":"Conta Casa","value":89.91,"installment":"-"},{"date":"2026-03-29","billMonth":"2026-04","merchant":"MERCADOLIVRE*SETEPLANETAS","category":"Extra","value":65.49,"installment":"-"},{"date":"2026-03-29","billMonth":"2026-04","merchant":"DROGARIA_SP DROG","category":"Farmácia","value":358.0,"installment":"None"},{"date":"2026-03-31","billMonth":"2026-04","merchant":"APPLECOMBILL","category":"Conta Fixa","value":13.0,"installment":"-"},{"date":"2026-03-31","billMonth":"2026-04","merchant":"LK - AUTO POSTO PALADI","category":"Combustível","value":47.6,"installment":"-"},{"date":"2026-04-01","billMonth":"2026-04","merchant":"ATACADAO 630 SA","category":"Extra","value":287.52,"installment":"-"},{"date":"2026-04-01","billMonth":"2026-04","merchant":"CHURRASCARIA CHIMARRAO GR","category":"Extra","value":39.2,"installment":"-"},{"date":"2026-04-01","billMonth":"2026-04","merchant":"CONTA VIVO","category":"Extra","value":99.99,"installment":"-"},{"date":"2026-04-01","billMonth":"2026-04","merchant":"EMERSON CARRETEIRO GARCA","category":"Extra","value":65.7,"installment":"-"},{"date":"2026-04-02","billMonth":"2026-04","merchant":"P9ESPACOLASERSP","category":"Conta Fixa","value":104.99,"installment":"-"},{"date":"2026-04-02","billMonth":"2026-04","merchant":"AUFA CHOPERIA MARILIA","category":"Extra","value":199.43,"installment":"-"},{"date":"2026-04-03","billMonth":"2026-05","merchant":"XEQUE MATE RETRO BAR LT","category":"Extra","value":54.0,"installment":"-"},{"date":"2026-04-03","billMonth":"2026-05","merchant":"ALEXSTAMPINI","category":"Extra","value":20.0,"installment":"-"},{"date":"2026-04-04","billMonth":"2026-05","merchant":"FAZENDINHA RESTAU","category":"Extra","value":209.8,"installment":"-"},{"date":"2026-04-04","billMonth":"2026-05","merchant":"SHERIFFSROCKBAR","category":"Extra","value":121.0,"installment":"-"},{"date":"2026-04-04","billMonth":"2026-05","merchant":"DM*SPOTIFY","category":"Conta Fixa","value":40.9,"installment":"-"},{"date":"2026-04-05","billMonth":"2026-05","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":19.7,"installment":"-"},{"date":"2026-04-05","billMonth":"2026-05","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":69.9,"installment":"-"},{"date":"2026-04-06","billMonth":"2026-05","merchant":"POSTAO2000","category":"Combustível","value":20.0,"installment":"-"},{"date":"2026-04-06","billMonth":"2026-05","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":80.61,"installment":"-"},{"date":"2026-04-06","billMonth":"2026-05","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":68.7,"installment":"-"},{"date":"2026-04-06","billMonth":"2026-05","merchant":"IFD*IFOOD","category":"Extra","value":12.9,"installment":"-"},{"date":"2026-04-07","billMonth":"2026-05","merchant":"IFD*AJISUSHI DELIVERY","category":"Extra","value":247.69,"installment":"-"},{"date":"2026-04-08","billMonth":"2026-05","merchant":"RDSAUDE ONLINE","category":"Farmácia","value":75.06,"installment":"-"},{"date":"2026-04-08","billMonth":"2026-05","merchant":"PERFUMARIA GOYA","category":"Extra","value":69.98,"installment":"-"},{"date":"2026-04-08","billMonth":"2026-05","merchant":"HABIB'S","category":"Extra","value":39.9,"installment":"-"},{"date":"2026-04-08","billMonth":"2026-05","merchant":"REIPEL PAPELARIA E INF","category":"Extra","value":3.0,"installment":"-"},{"date":"2026-04-08","billMonth":"2026-05","merchant":"RAIA2152","category":"Farmácia","value":23.89,"installment":"-"},{"date":"2026-04-08","billMonth":"2026-05","merchant":"MERCADOLIVRE*SETEPLANETAS","category":"Extra","value":-65.49,"installment":"-"},{"date":"2026-04-09","billMonth":"2026-05","merchant":"XEQUE MATE RETRO BAR LT","category":"Extra","value":60.0,"installment":"-"},{"date":"2026-04-09","billMonth":"2026-05","merchant":"CHIMARRAO DELIVERY LTDA","category":"Extra","value":46.3,"installment":"-"},{"date":"2026-04-09","billMonth":"2026-05","merchant":"XEQUE MATE RETRO BAR LT","category":"Extra","value":42.0,"installment":"-"},{"date":"2026-04-09","billMonth":"2026-05","merchant":"EBN    *PLAYSTATION","category":"Conta Fixa","value":45.44,"installment":"-"},{"date":"2026-04-09","billMonth":"2026-05","merchant":"XEQUE MATE RETRO BAR LT","category":"Extra","value":54.0,"installment":"-"},{"date":"2026-04-10","billMonth":"2026-05","merchant":"APPLECOMBILL","category":"Extra","value":5.9,"installment":"-"},{"date":"2026-04-10","billMonth":"2026-05","merchant":"AUTO POSTO EXPRES","category":"Combustível","value":183.52,"installment":"-"},{"date":"2026-04-11","billMonth":"2026-05","merchant":"CHAPLIN RESTAURAN","category":"Extra","value":400.0,"installment":"-"},{"date":"2026-04-13","billMonth":"2026-05","merchant":"ESSENCIA UNICA","category":"Extra","value":130.0,"installment":"-"},{"date":"2026-04-14","billMonth":"2026-05","merchant":"FACEBK *Z5SSXJ5K42","category":"TP HPAL","value":242.88,"installment":"-"},{"date":"2026-04-14","billMonth":"2026-05","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":477.95,"installment":"-"},{"date":"2026-04-15","billMonth":"2026-05","merchant":"MERCADO VENEZA","category":"Extra","value":45.96,"installment":"-"},{"date":"2026-04-15","billMonth":"2026-05","merchant":"COBASI MARILIA","category":"Conta Casa","value":103.81,"installment":"-"},{"date":"2026-04-15","billMonth":"2026-05","merchant":"AUTO POSTO AVENIDA ESME","category":"Combustível","value":186.84,"installment":"-"},{"date":"2026-04-15","billMonth":"2026-05","merchant":"MERCADO VENEZA","category":"Extra","value":36.93,"installment":"-"},{"date":"2026-04-17","billMonth":"2026-05","merchant":"NILTONFAGUNDES","category":"Extra","value":31.0,"installment":"-"},{"date":"2026-04-18","billMonth":"2026-05","merchant":"XEQUE MATE RETRO BAR LT","category":"Extra","value":21.0,"installment":"-"},{"date":"2026-04-18","billMonth":"2026-05","merchant":"BOLO LA DE CASA","category":"Extra","value":28.0,"installment":"-"},{"date":"2026-04-18","billMonth":"2026-05","merchant":"MAX NORTE MARILIA","category":"Extra","value":112.27,"installment":"-"},{"date":"2026-04-18","billMonth":"2026-05","merchant":"RESTAURANTE 155 - 2","category":"Extra","value":125.0,"installment":"-"},{"date":"2026-04-20","billMonth":"2026-05","merchant":"AUFA CHOPERIA MARILIA","category":"Extra","value":325.93,"installment":"-"},{"date":"2026-04-21","billMonth":"2026-05","merchant":"0  VILA OLIMPIA","category":"Conta Fixa","value":162.93,"installment":"-"},{"date":"2026-04-21","billMonth":"2026-05","merchant":"REI DAS BEBIDAS","category":"Extra","value":10.0,"installment":"-"},{"date":"2026-04-21","billMonth":"2026-05","merchant":"VALDECIRFERREIRA","category":"Extra","value":32.5,"installment":"-"},{"date":"2026-04-22","billMonth":"2026-05","merchant":"FACEBK* FY3J7MZQU2","category":"TP HPAL","value":11.4,"installment":"-"},{"date":"2026-04-22","billMonth":"2026-05","merchant":"CHIMARRAO DELIVERY LTDA","category":"Extra","value":48.2,"installment":"-"},{"date":"2026-04-23","billMonth":"2026-05","merchant":"HABIB'S","category":"Extra","value":90.86,"installment":"-"},{"date":"2026-04-23","billMonth":"2026-05","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":137.67,"installment":"-"},{"date":"2026-04-23","billMonth":"2026-05","merchant":"FACEBK* L43XEM5QU2","category":"TP HPAL","value":17.08,"installment":"-"},{"date":"2026-04-23","billMonth":"2026-05","merchant":"FACEBK* M8BLSLMQU2","category":"TP HPAL","value":12.89,"installment":"-"},{"date":"2026-04-23","billMonth":"2026-05","merchant":"DROGARIA SAO PAULO SA","category":"Farmácia","value":29.99,"installment":"-"},{"date":"2026-04-23","billMonth":"2026-05","merchant":"CHIMARRAO DELIVERY LTDA","category":"Extra","value":55.6,"installment":"-"},{"date":"2026-04-24","billMonth":"2026-05","merchant":"DROGARIA SAO PAULO SA","category":"Farmácia","value":281.48,"installment":"-"},{"date":"2026-04-24","billMonth":"2026-05","merchant":"RENNER","category":"Extra","value":429.6,"installment":"-"},{"date":"2026-04-24","billMonth":"2026-05","merchant":"FACEBK *9AUSHKVQU2","category":"TP HPAL","value":19.44,"installment":"-"},{"date":"2026-04-25","billMonth":"2026-05","merchant":"FACEBK* XG59ELHQU2","category":"TP HPAL","value":22.8,"installment":"-"},{"date":"2026-04-25","billMonth":"2026-05","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":100.55,"installment":"-"},{"date":"2026-04-25","billMonth":"2026-05","merchant":"FACEBK *3VJ8GLHQU2","category":"TP HPAL","value":16.05,"installment":"-"},{"date":"2026-04-25","billMonth":"2026-05","merchant":"MP*MARCELOLOPESM","category":"Extra","value":267.0,"installment":"-"},{"date":"2026-04-26","billMonth":"2026-05","merchant":"FACEBK* PWUTPM5QU2","category":"TP HPAL","value":18.24,"installment":"-"},{"date":"2026-04-26","billMonth":"2026-05","merchant":"FACEBK* 6JXUMMZQU2","category":"TP HPAL","value":18.24,"installment":"-"},{"date":"2026-04-26","billMonth":"2026-05","merchant":"FACEBK* 4JJYKNDQU2","category":"TP HPAL","value":21.72,"installment":"-"},{"date":"2026-04-26","billMonth":"2026-05","merchant":"MERCADOLIVRE*CALCADOSKALL","category":"Extra","value":87.9,"installment":"-"},{"date":"2026-04-26","billMonth":"2026-05","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":12.79,"installment":"-"},{"date":"2026-04-26","billMonth":"2026-05","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":19.96,"installment":"-"},{"date":"2026-04-27","billMonth":"2026-05","merchant":"FACEBK *3JVVVKVQU2","category":"Extra","value":26.47,"installment":"-"},{"date":"2026-04-27","billMonth":"2026-05","merchant":"FACEBK *5FGMSMZQU2","category":"TP HPAL","value":27.36,"installment":"-"},{"date":"2026-04-28","billMonth":"2026-05","merchant":"FACEBK *45VYBM5RU2","category":"TP HPAL","value":27.36,"installment":"-"},{"date":"2026-04-28","billMonth":"2026-05","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":19.0,"installment":"-"},{"date":"2026-04-29","billMonth":"2026-05","merchant":"FACEBK *HYD5WNDQU2","category":"TP HPAL","value":30.83,"installment":"-"},{"date":"2026-04-29","billMonth":"2026-05","merchant":"HABIB'S","category":"Extra","value":19.8,"installment":"-"},{"date":"2026-04-29","billMonth":"2026-05","merchant":"FACEBK *RHNNWJMJ42","category":"TP HPAL","value":238.84,"installment":"-"},{"date":"2026-04-29","billMonth":"2026-05","merchant":"CHURRASCARIA CHIMARRAO GR","category":"Extra","value":52.4,"installment":"-"},{"date":"2026-04-29","billMonth":"2026-05","merchant":"AUTO POSTO EXPRES","category":"Combustível","value":300.52,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"APPLE.COM/BILL.","category":"Conta Fixa","value":65.9,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"DROGARIA_SP DROGARIASAOPA","category":"Farmácia","value":43.22,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"FACEBK* 4B8V8LVQU2","category":"TP HPAL","value":30.89,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"HABIB'S","category":"Extra","value":39.9,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"ATACADAO 630 SA","category":"Extra","value":207.0,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"MP*ADEGAREVOADA","category":"Extra","value":77.0,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"SKINAO 808","category":"Extra","value":72.5,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"PG *MM MARCHINI LTDA","category":"Combustível","value":372.78,"installment":"-"},{"date":"2026-04-30","billMonth":"2026-05","merchant":"CHURRASCARIA CHIMARRAO GR","category":"Extra","value":53.8,"installment":"-"},{"date":"2026-05-01","billMonth":"2026-05","merchant":"ALEXSTAMPINI","category":"Extra","value":10.0,"installment":"-"},{"date":"2026-05-01","billMonth":"2026-05","merchant":"LGPNCOMCONF","category":"Extra","value":279.6,"installment":"-"},{"date":"2026-05-01","billMonth":"2026-05","merchant":"DROGARIA_SP DROGARIASPMAR","category":"Farmácia","value":126.21,"installment":"-"},{"date":"2026-05-01","billMonth":"2026-05","merchant":"CONTA VIVO","category":"Extra","value":99.99,"installment":"-"},{"date":"2026-05-01","billMonth":"2026-05","merchant":"SHERIFFSROCKBAR","category":"Extra","value":110.0,"installment":"-"},{"date":"2026-05-01","billMonth":"2026-05","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":216.91,"installment":"-"},{"date":"2026-05-02","billMonth":"2026-05","merchant":"FACEBK *CW97GN5QU2","category":"TP HPAL","value":80.81,"installment":"-"},{"date":"2026-05-02","billMonth":"2026-05","merchant":"ANTONIO ALVES BASTOS N","category":"Extra","value":252.0,"installment":"-"},{"date":"2026-05-02","billMonth":"2026-05","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":37.61,"installment":"-"},{"date":"2026-05-02","billMonth":"2026-05","merchant":"DROGARIA_SP DROGARIASAOPA","category":"Farmácia","value":112.25,"installment":"-"},{"date":"2026-05-02","billMonth":"2026-05","merchant":"P10ESPACOLASERSP","category":"Conta Fixa","value":104.99,"installment":"-"},{"date":"2026-05-03","billMonth":"2026-06","merchant":"COBASI MARILIA","category":"Conta Fixa","value":89.91,"installment":"-"},{"date":"2026-05-03","billMonth":"2026-06","merchant":"DL *ALIEXPRESS BR ALIP","category":"Extra","value":415.73,"installment":"-"},{"date":"2026-05-03","billMonth":"2026-06","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":57.88,"installment":"-"},{"date":"2026-05-04","billMonth":"2026-06","merchant":"DM*SPOTIFY","category":"Conta Fixa","value":40.9,"installment":"-"},{"date":"2026-05-04","billMonth":"2026-06","merchant":"FACEBK *X5GAPNRQU2","category":"TP HPAL","value":80.81,"installment":"-"},{"date":"2026-05-04","billMonth":"2026-06","merchant":"ESSENCIA UNICA","category":"Extra","value":144.0,"installment":"-"},{"date":"2026-05-05","billMonth":"2026-06","merchant":"SUPERMERCADO FLOR","category":"Extra","value":81.19,"installment":"-"},{"date":"2026-05-05","billMonth":"2026-06","merchant":"AUTO POSTO EXPRES","category":"Combustível","value":19.9,"installment":"-"},{"date":"2026-05-06","billMonth":"2026-06","merchant":"DOMFIGUEIRA","category":"Extra","value":149.38,"installment":"-"},{"date":"2026-05-06","billMonth":"2026-06","merchant":"AUTO POSTO AVENIDA ESME","category":"Combustível","value":181.79,"installment":"-"},{"date":"2026-05-06","billMonth":"2026-06","merchant":"IFD*IFOOD","category":"Extra","value":12.9,"installment":"-"},{"date":"2026-05-06","billMonth":"2026-06","merchant":"CHURRASCARIA CHIMARRAO GR","category":"Extra","value":40.6,"installment":"-"},{"date":"2026-05-07","billMonth":"2026-06","merchant":"SHERIFFSROCKBAR","category":"Extra","value":120.0,"installment":"-"},{"date":"2026-05-08","billMonth":"2026-06","merchant":"RAIA350","category":"Farmácia","value":6.19,"installment":"-"},{"date":"2026-05-08","billMonth":"2026-06","merchant":"MERCADOLIVRE*CARLOS","category":"Extra","value":64.31,"installment":"-"},{"date":"2026-05-08","billMonth":"2026-06","merchant":"FACEBK *Q33CWKMJ42","category":"TP HPAL","value":318.36,"installment":"-"},{"date":"2026-05-09","billMonth":"2026-06","merchant":"PURA BEACH CAFE","category":"Extra","value":190.3,"installment":"-"},{"date":"2026-05-09","billMonth":"2026-06","merchant":"MAX NORTE MARILIA","category":"Extra","value":161.32,"installment":"-"},{"date":"2026-05-09","billMonth":"2026-06","merchant":"EBN    *PLAYSTATION","category":"Conta Fixa","value":45.44,"installment":"-"},{"date":"2026-05-09","billMonth":"2026-06","merchant":"LOJAS RENNER FL 1","category":"Extra","value":259.8,"installment":"-"},{"date":"2026-05-10","billMonth":"2026-06","merchant":"RAFAELICHIROKONDA","category":"Extra","value":264.0,"installment":"-"},{"date":"2026-05-10","billMonth":"2026-06","merchant":"APPLE.COM/BILL","category":"Conta Fixa","value":5.9,"installment":"-"},{"date":"2026-05-10","billMonth":"2026-06","merchant":"DROGARIA SAO PAULO","category":"Farmácia","value":16.99,"installment":"-"},{"date":"2026-05-11","billMonth":"2026-06","merchant":"MP*CLASSIC","category":"Extra","value":40.68,"installment":"1 de 12"},{"date":"2026-05-11","billMonth":"2026-06","merchant":"EIXOSP","category":"Extra","value":11.2,"installment":"-"},{"date":"2026-05-11","billMonth":"2026-06","merchant":"59381836RENATO","category":"Extra","value":83.9,"installment":"-"},{"date":"2026-05-11","billMonth":"2026-06","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":25.89,"installment":"-"},{"date":"2026-06-11","billMonth":"2026-07","merchant":"MP*CLASSIC","category":"Extra","value":40.57,"installment":"2 de 12"},{"date":"2026-05-12","billMonth":"2026-06","merchant":"MP *CLASSIC","category":"Extra","value":398.0,"installment":"-"},{"date":"2026-05-12","billMonth":"2026-06","merchant":"CHURRASCARIA CHIMARRAO GR","category":"Extra","value":54.78,"installment":"-"},{"date":"2026-05-12","billMonth":"2026-06","merchant":"MP*CLASSIC","category":"Extra","value":-486.95,"installment":"-"},{"date":"2026-05-13","billMonth":"2026-06","merchant":"FACEBK *JU8MHPZQU2","category":"TP HPAL","value":21.37,"installment":"-"},{"date":"2026-05-13","billMonth":"2026-06","merchant":"MERCADO VENEZA","category":"Extra","value":15.98,"installment":"-"},{"date":"2026-05-14","billMonth":"2026-06","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":108.13,"installment":"-"},{"date":"2026-05-14","billMonth":"2026-06","merchant":"EMERSON CARRETEIRO GARCA","category":"Extra","value":60.0,"installment":"-"},{"date":"2026-05-14","billMonth":"2026-06","merchant":"O BUTECO","category":"Extra","value":43.0,"installment":"-"},{"date":"2026-05-15","billMonth":"2026-06","merchant":"FACEBK *8D9F6MVJ42","category":"TP HPAL","value":260.0,"installment":"-"},{"date":"2026-05-15","billMonth":"2026-06","merchant":"FACEBK *DWFEEN5K42","category":"TP HPAL","value":32.62,"installment":"-"},{"date":"2026-05-16","billMonth":"2026-06","merchant":"MAX NORTE MARILIA","category":"Extra","value":81.86,"installment":"-"},{"date":"2026-05-16","billMonth":"2026-06","merchant":"SUPERMERCADO FLOR","category":"Extra","value":21.7,"installment":"-"},{"date":"2026-05-16","billMonth":"2026-06","merchant":"AUTO POSTO EXPRES","category":"Extra","value":18.0,"installment":"-"},{"date":"2026-05-16","billMonth":"2026-06","merchant":"SUPERMERCADO FLOR","category":"Extra","value":11.75,"installment":"-"},{"date":"2026-05-16","billMonth":"2026-06","merchant":"AUTO POSTO EXPRES","category":"Extra","value":15.9,"installment":"-"},{"date":"2026-05-17","billMonth":"2026-06","merchant":"SHERIFFSROCKBAR","category":"Extra","value":30.0,"installment":"-"},{"date":"2026-05-17","billMonth":"2026-06","merchant":"MERCADOLIVRE*MASTERBELEZA","category":"Extra","value":111.78,"installment":"-"},{"date":"2026-05-17","billMonth":"2026-06","merchant":"JAIC AUTOPOSTO LT","category":"Combustível","value":20.89,"installment":"-"},{"date":"2026-05-18","billMonth":"2026-06","merchant":"MODA MUNDIAL*SHEINCOM","category":"Extra","value":149.19,"installment":"-"},{"date":"2026-05-18","billMonth":"2026-06","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":142.41,"installment":"-"},{"date":"2026-05-19","billMonth":"2026-06","merchant":"COBASI MARILIA","category":"Conta Fixa","value":97.81,"installment":"-"},{"date":"2026-05-20","billMonth":"2026-06","merchant":"CHIMARRAO DELIVERY LTDA","category":"Extra","value":63.4,"installment":"-"},{"date":"2026-05-20","billMonth":"2026-06","merchant":"PERFUMARIA GOYA","category":"Extra","value":99.97,"installment":"-"},{"date":"2026-05-20","billMonth":"2026-06","merchant":"SILVIO CESAR ANTO","category":"Extra","value":25.0,"installment":"-"},{"date":"2026-05-21","billMonth":"2026-06","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":64.62,"installment":"-"},{"date":"2026-05-21","billMonth":"2026-06","merchant":"0  VILA OLIMPIA","category":"Conta Fixa","value":162.93,"installment":"-"},{"date":"2026-05-21","billMonth":"2026-06","merchant":"SHERIFFSROCKBAR","category":"Extra","value":100.0,"installment":"-"},{"date":"2026-05-22","billMonth":"2026-06","merchant":"ESSENCIA UNICA","category":"Extra","value":194.0,"installment":"-"},{"date":"2026-05-23","billMonth":"2026-06","merchant":"CHAPLIN REST PIZZARIA","category":"Extra","value":332.0,"installment":"-"},{"date":"2026-05-23","billMonth":"2026-06","merchant":"MAX NORTE MARILIA","category":"Extra","value":99.98,"installment":"-"},{"date":"2026-05-23","billMonth":"2026-06","merchant":"AUTO POSTO MILENI","category":"Combustível","value":162.1,"installment":"-"},{"date":"2026-05-24","billMonth":"2026-06","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":62.19,"installment":"-"},{"date":"2026-05-25","billMonth":"2026-06","merchant":"FACEBK *D8NVAPRJ42","category":"TP HPAL","value":300.0,"installment":"-"},{"date":"2026-05-26","billMonth":"2026-06","merchant":"IFD*53781678 ELEN CRIS","category":"Extra","value":45.16,"installment":"-"},{"date":"2026-05-26","billMonth":"2026-06","merchant":"CEA MODAS SA","category":"Extra","value":679.98,"installment":"-"},{"date":"2026-05-26","billMonth":"2026-06","merchant":"FACEBK *C4SQPPHJ42","category":"TP HPAL","value":2.8,"installment":"-"},{"date":"2026-05-27","billMonth":"2026-06","merchant":"CHURRASCARIA CHIMARRAO GR","category":"Extra","value":49.15,"installment":"-"},{"date":"2026-05-28","billMonth":"2026-06","merchant":"PANIFICADORA NOVA OPCA","category":"Extra","value":3.5,"installment":"-"},{"date":"2026-05-28","billMonth":"2026-06","merchant":"MP*CPA","category":"Extra","value":285.0,"installment":"-"},{"date":"2026-05-30","billMonth":"2026-06","merchant":"SUPERMERCADO FLOR","category":"Extra","value":7.41,"installment":"-"},{"date":"2026-05-30","billMonth":"2026-06","merchant":"SUPERMERCADO TAUSTE","category":"Conta Casa","value":224.94,"installment":"-"},{"date":"2026-05-30","billMonth":"2026-06","merchant":"HABIB'S","category":"Extra","value":39.6,"installment":"-"},{"date":"2026-05-31","billMonth":"2026-06","merchant":"CEA MODAS SA","category":"Extra","value":153.99,"installment":"-"},{"date":"2026-06-01","billMonth":"2026-06","merchant":"MODA MUNDIAL*SHEINCOM","category":"Extra","value":197.54,"installment":"-"},{"date":"2026-06-01","billMonth":"2026-06","merchant":"CONTA VIVO","category":"Extra","value":99.99,"installment":"-"},{"date":"2026-06-02","billMonth":"2026-06","merchant":"P11ESPACOLASERSP","category":"Conta Fixa","value":104.99,"installment":"-"},{"date":"2026-06-02","billMonth":"2026-06","merchant":"MODA MUNDIAL*SHEINCOM","category":"Extra","value":185.29,"installment":"-"},{"date":"2026-06-02","billMonth":"2026-06","merchant":"SEPHORA STORE","category":"Extra","value":895.05,"installment":"-"},{"date":"2026-06-03","billMonth":"2026-07","merchant":"VILLA MINEIRA","category":"Extra","value":65.0,"installment":"-"},{"date":"2026-06-03","billMonth":"2026-07","merchant":"CEA MODAS SA","category":"Extra","value":209.98,"installment":"-"},{"date":"2026-06-04","billMonth":"2026-07","merchant":"DM*SPOTIFY","category":"Conta Fixa","value":40.9,"installment":"-"},{"date":"2026-06-04","billMonth":"2026-07","merchant":"SUPERMERCADO TAUS","category":"Conta Casa","value":496.34,"installment":"-"},{"date":"2026-06-05","billMonth":"2026-07","merchant":"CONFIANCA ESMERAL","category":"Extra","value":118.54,"installment":"-"},{"date":"2026-06-05","billMonth":"2026-07","merchant":"ATACADAO 630 SA","category":"Extra","value":248.4,"installment":"-"},{"date":"2026-06-06","billMonth":"2026-07","merchant":"MAX NORTE MARILIA","category":"Extra","value":57.16,"installment":"-"},{"date":"2026-06-06","billMonth":"2026-07","merchant":"IFD*IFOOD","category":"Extra","value":12.9,"installment":"-"},{"date":"2026-06-07","billMonth":"2026-07","merchant":"MERCADOLIVRE*MERCADOLIVRE","category":"Extra","value":189.9,"installment":"-"},{"date":"2026-06-07","billMonth":"2026-07","merchant":"SUPERMERCADO FLORENTIN","category":"Conta Casa","value":67.08,"installment":"-"},{"date":"2026-06-07","billMonth":"2026-07","merchant":"COBASI MARILIA","category":"Extra","value":89.91,"installment":"-"},{"date":"2026-06-07","billMonth":"2026-07","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":26.49,"installment":"-"},{"date":"2026-06-07","billMonth":"2026-07","merchant":"CEA MAR 573 ECPC","category":"Extra","value":70.0,"installment":"-"},{"date":"2026-06-08","billMonth":"2026-07","merchant":"FACEBK *6YUS2QVJ42","category":"TP HPAL","value":289.3,"installment":"-"},{"date":"2026-06-09","billMonth":"2026-07","merchant":"IFD*53.781.678 ELEN CRIST","category":"Extra","value":50.93,"installment":"-"},{"date":"2026-06-09","billMonth":"2026-07","merchant":"EBN*PLAYSTATI","category":"Conta Fixa","value":43.9,"installment":"-"},{"date":"2026-06-09","billMonth":"2026-07","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":91.18,"installment":"-"},{"date":"2026-06-09","billMonth":"2026-07","merchant":"PAO DE ACUCAR-2474","category":"Conta Casa","value":109.3,"installment":"-"},{"date":"2026-06-10","billMonth":"2026-07","merchant":"CHIMARRAO DELIVERY LTDA","category":"Extra","value":47.0,"installment":"-"},{"date":"2026-06-10","billMonth":"2026-07","merchant":"APPLE.COM/BILL","category":"Conta Fixa","value":5.9,"installment":"-"},{"date":"2026-06-10","billMonth":"2026-07","merchant":"POSTAO2000","category":"Combustível","value":100.0,"installment":"-"},{"date":"2026-06-10","billMonth":"2026-07","merchant":"HTM*WEDROP ACESSO M","category":"Extra","value":99.9,"installment":"-"},{"date":"2026-06-11","billMonth":"2026-07","merchant":"JAIC AUTOPOSTO LT","category":"Combustível","value":221.68,"installment":"-"},{"date":"2026-06-12","billMonth":"2026-07","merchant":"BEACHPLACE","category":"Extra","value":140.0,"installment":"-"},{"date":"2026-06-12","billMonth":"2026-07","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":13.1,"installment":"-"},{"date":"2026-06-13","billMonth":"2026-07","merchant":"SUPERMERCADO TAUS","category":"Conta Casa","value":184.27,"installment":"-"},{"date":"2026-06-13","billMonth":"2026-07","merchant":"MAX NORTE MARILIA","category":"Extra","value":25.49,"installment":"-"},{"date":"2026-06-15","billMonth":"2026-07","merchant":"ITURAN","category":"Conta Fixa","value":6.9,"installment":"-"},{"date":"2026-06-15","billMonth":"2026-07","merchant":"PB*NUTURE","category":"Extra","value":508.0,"installment":"-"},{"date":"2026-06-15","billMonth":"2026-07","merchant":"ITURAN","category":"Conta Fixa","value":235.33,"installment":"-"},{"date":"2026-06-15","billMonth":"2026-07","merchant":"SHEIN  *SHEIN.COM","category":"Extra","value":86.12,"installment":"-"},{"date":"2026-06-16","billMonth":"2026-07","merchant":"MP *BARBARESPEITO","category":"Extra","value":144.42,"installment":"-"},{"date":"2026-06-16","billMonth":"2026-07","merchant":"POSTAO2000","category":"Combustível","value":279.98,"installment":"-"},{"date":"2026-06-16","billMonth":"2026-07","merchant":"45825062MAIRA","category":"Extra","value":13.0,"installment":"-"},{"date":"2026-06-17","billMonth":"2026-07","merchant":"CHIMARRAO DELIVERY LTDA","category":"Extra","value":50.6,"installment":"-"},{"date":"2026-06-18","billMonth":"2026-07","merchant":"CENTAURO CE122","category":"Extra","value":259.98,"installment":"-"},{"date":"2026-06-18","billMonth":"2026-07","merchant":"CHEIRIN BAO","category":"Extra","value":12.0,"installment":"-"},{"date":"2026-06-18","billMonth":"2026-07","merchant":"FACEBK *FTDWKSHJ42","category":"TP HPAL","value":206.3,"installment":"-"},{"date":"2026-06-19","billMonth":"2026-07","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":53.99,"installment":"-"},{"date":"2026-06-19","billMonth":"2026-07","merchant":"XEQUEMATEEVENTOS","category":"Extra","value":19.9,"installment":"-"},{"date":"2026-06-19","billMonth":"2026-07","merchant":"FACEBK *VQDBVQZJ42","category":"TP HPAL","value":90.53,"installment":"-"},{"date":"2026-06-19","billMonth":"2026-07","merchant":"XEQUEMATEEVENTOS","category":"Extra","value":9.9,"installment":"-"},{"date":"2026-06-19","billMonth":"2026-07","merchant":"XEQUEMATEEVENTOS","category":"Extra","value":151.8,"installment":"-"},{"date":"2026-06-19","billMonth":"2026-07","merchant":"XEQUEMATEEVENTOS","category":"Extra","value":19.9,"installment":"-"},{"date":"2026-06-19","billMonth":"2026-07","merchant":"XEQUEMATEEVENTOS","category":"Extra","value":25.8,"installment":"-"},{"date":"2026-06-20","billMonth":"2026-07","merchant":"CELIA DOMINGOS DE","category":"Extra","value":130.0,"installment":"-"},{"date":"2026-06-21","billMonth":"2026-07","merchant":"BAR CARLINHOS BIEER","category":"Extra","value":27.0,"installment":"-"},{"date":"2026-06-21","billMonth":"2026-07","merchant":"PURA BEACH CAFE","category":"Extra","value":195.8,"installment":"-"},{"date":"2026-06-22","billMonth":"2026-07","merchant":"EMERSON CARRETEIRO GARCA","category":"Extra","value":20.0,"installment":"-"},{"date":"2026-06-22","billMonth":"2026-07","merchant":"SUPERMERCADO TAUS","category":"Conta Casa","value":153.59,"installment":"-"},{"date":"2026-06-22","billMonth":"2026-07","merchant":"11.091.615 FERNAN","category":"Extra","value":200.0,"installment":"-"},{"date":"2026-06-22","billMonth":"2026-07","merchant":"AUTO POSTO PALADIUM","category":"Combustível","value":290.04,"installment":"-"},{"date":"2026-06-23","billMonth":"2026-07","merchant":"0  BLUEFIT VILA OLIMPIA","category":"Conta Fixa","value":162.93,"installment":"-"},{"date":"2026-06-23","billMonth":"2026-07","merchant":"EMERSON CARRETEIRO GARCA","category":"Extra","value":44.0,"installment":"-"},{"date":"2026-06-24","billMonth":"2026-07","merchant":"RECANTO DOS DOCES","category":"Extra","value":34.9,"installment":"-"},{"date":"2026-06-24","billMonth":"2026-07","merchant":"ESMERALDA CONVENIENC","category":"Conta Fixa","value":19.9,"installment":"-"},{"date":"2026-06-24","billMonth":"2026-07","merchant":"AUFA CHOPERIA MARILIA","category":"Extra","value":284.24,"installment":"-"},{"date":"2026-06-24","billMonth":"2026-07","merchant":"CHURRASCARIA CHIMARRAO GR","category":"Extra","value":40.5,"installment":"-"},{"date":"2026-06-25","billMonth":"2026-07","merchant":"COBASI","category":"Conta Casa","value":89.91,"installment":"-"},{"date":"2026-06-25","billMonth":"2026-07","merchant":"PET MIX PET SHOP","category":"Extra","value":49.9,"installment":"-"},{"date":"2026-06-25","billMonth":"2026-07","merchant":"SUPERMERCADO TAUS","category":"Conta Casa","value":13.96,"installment":"-"},{"date":"2026-06-25","billMonth":"2026-07","merchant":"DROGARIA_SP DROGARIASPMAR","category":"Farmácia","value":147.54,"installment":"-"},{"date":"2026-06-25","billMonth":"2026-07","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":23.65,"installment":"-"},{"date":"2026-06-26","billMonth":"2026-07","merchant":"IFD*MARILIA FOOD SERVI","category":"Extra","value":59.8,"installment":"-"},{"date":"2026-06-26","billMonth":"2026-07","merchant":"AUTO POSTO ESMERALDA","category":"Extra","value":11.0,"installment":"-"},{"date":"2026-06-26","billMonth":"2026-07","merchant":"CELIA DOMINGOS DE","category":"Extra","value":75.5,"installment":"-"},{"date":"2026-06-27","billMonth":"2026-07","merchant":"COBASI","category":"Conta Casa","value":97.81,"installment":"-"},{"date":"2026-06-27","billMonth":"2026-07","merchant":"MAX NORTE MARILIA","category":"Extra","value":122.44,"installment":"-"},{"date":"2026-06-28","billMonth":"2026-07","merchant":"OBAR BOTECO LTDA","category":"Extra","value":35.9,"installment":"-"},{"date":"2026-06-28","billMonth":"2026-07","merchant":"OBAR BOTECO LTDA","category":"Extra","value":35.9,"installment":"-"},{"date":"2026-06-28","billMonth":"2026-07","merchant":"OBAR BOTECO LTDA","category":"Extra","value":42.9,"installment":"-"},{"date":"2026-06-28","billMonth":"2026-07","merchant":"HABIB'S","category":"Extra","value":19.8,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"FIRMEX CENTRO AUTOMOTI","category":"Extra","value":870.0,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"DL          *UBERRIDES","category":"Extra","value":12.94,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"ASSADBARE","category":"Extra","value":26.07,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"LOJAS RENNER FL 1","category":"Extra","value":159.9,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"ASSADBARE","category":"Extra","value":113.08,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"RAIA DROGASIL SA","category":"Farmácia","value":481.72,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"DL*UBERRIDES","category":"Extra","value":8.94,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"XEQUEMATEEVENTOS","category":"Extra","value":9.9,"installment":"-"},{"date":"2026-06-29","billMonth":"2026-07","merchant":"SHINEPRESENTES","category":"Extra","value":109.97,"installment":"-"}];
+    const accountData = [{"date":"2026-01-05","month":"2026-01","description":"TED recebida de ALVARO OCHIALI DE CASTRO BOARETTO","counterparty":"","category":"Entre Contas","value":40.16,"kind":"entry_other"},{"date":"2026-01-05","month":"2026-01","description":"TED recebida de ALVARO OCHIALI DE CASTRO BOARETTO","counterparty":"","category":"Entre Contas","value":40.16,"kind":"entry_other"},{"date":"2026-01-05","month":"2026-01","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":1297.0,"kind":"pix_in"},{"date":"2026-01-05","month":"2026-01","description":"Pix enviado para Companhia Paulista de Forca e Luz","counterparty":"Companhia Paulista de Forca e Luz","category":"Conta Casa","value":-250.44,"kind":"pix_out"},{"date":"2026-01-05","month":"2026-01","description":"Pix enviado para Telefonica Brasil S.A.","counterparty":"Telefonica Brasil S.A.","category":"Conta Casa","value":-99.99,"kind":"pix_out"},{"date":"2026-01-05","month":"2026-01","description":"Pagamento para PJBANK PAGAMENTOS S A","counterparty":"","category":"Conta Casa","value":-602.78,"kind":"out_other"},{"date":"2026-01-05","month":"2026-01","description":"Pix enviado para Reise Co","counterparty":"Reise Co","category":"Extra","value":-466.65,"kind":"pix_out"},{"date":"2026-01-06","month":"2026-01","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":640.0,"kind":"pix_in"},{"date":"2026-01-06","month":"2026-01","description":"Pix enviado para Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":-90.0,"kind":"pix_out"},{"date":"2026-01-07","month":"2026-01","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":857.0,"kind":"pix_in"},{"date":"2026-01-07","month":"2026-01","description":"Pix recebido de Alvaro Boaretto Ltda","counterparty":"Alvaro Boaretto Ltda","category":"Entre Contas","value":4620.95,"kind":"pix_in"},{"date":"2026-01-10","month":"2026-01","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":2750.0,"kind":"pix_in"},{"date":"2026-01-12","month":"2026-01","description":"Pagamento para BANCO XP S A","counterparty":"","category":"IPVA","value":-5920.56,"kind":"out_other"},{"date":"2026-01-13","month":"2026-01","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":1440.0,"kind":"pix_in"},{"date":"2026-01-16","month":"2026-01","description":"Pix enviado para Joao Claudinei Bonadio","counterparty":"Joao Claudinei Bonadio","category":"Extra","value":-150.0,"kind":"pix_out"},{"date":"2026-01-16","month":"2026-01","description":"Pix enviado para Ituran Servicos Ltda","counterparty":"Ituran Servicos Ltda","category":"Conta Fixa","value":-273.88,"kind":"pix_out"},{"date":"2026-01-16","month":"2026-01","description":"Pagamento para DAS - SIMPLES NACIONAL","counterparty":"","category":"Imposto DAS","value":-170.57,"kind":"out_other"},{"date":"2026-01-18","month":"2026-01","description":"Pix recebido de Victoria de Castro Boaretto","counterparty":"Victoria de Castro Boaretto","category":"Conta Fixa","value":246.0,"kind":"pix_in"},{"date":"2026-01-19","month":"2026-01","description":"Pix enviado para Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":-690.0,"kind":"pix_out"},{"date":"2026-01-21","month":"2026-01","description":"Pix recebido de Alvaro Boaretto Ltda","counterparty":"Alvaro Boaretto Ltda","category":"Entre Contas","value":1559.4,"kind":"pix_in"},{"date":"2026-01-21","month":"2026-01","description":"Pix enviado para R.A. Organizacao de Eventos Ltda","counterparty":"R.A. Organizacao de Eventos Ltda","category":"Extra","value":-1020.0,"kind":"pix_out"},{"date":"2026-01-22","month":"2026-01","description":"Pagamento para UNIMED DE MARILIA COOPERATIVA","counterparty":"","category":"Conta Fixa","value":-434.85,"kind":"out_other"},{"date":"2026-01-25","month":"2026-01","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":6026.0,"kind":"pix_in"},{"date":"2026-01-25","month":"2026-01","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-11.99,"kind":"pix_out"},{"date":"2026-01-26","month":"2026-01","description":"Pagamento para PM MARILIA","counterparty":"","category":"Conta Casa","value":-270.59,"kind":"out_other"},{"date":"2026-01-26","month":"2026-01","description":"Pix enviado para Alexandre Eduardo Wilches Ugolini Ferrazoli Perez","counterparty":"Alexandre Eduardo Wilches Ugolini Ferrazoli Perez","category":"Extra","value":-550.0,"kind":"pix_out"},{"date":"2026-02-01","month":"2026-02","description":"Pix enviado para Ewerton Faria Bastos 08840256830","counterparty":"Ewerton Faria Bastos 08840256830","category":"Extra","value":-12.0,"kind":"pix_out"},{"date":"2026-02-02","month":"2026-02","description":"Pix enviado para Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":-200.0,"kind":"pix_out"},{"date":"2026-02-02","month":"2026-02","description":"Pix recebido de Alvaro Boaretto Ltda","counterparty":"Alvaro Boaretto Ltda","category":"Entre Contas","value":3566.74,"kind":"pix_in"},{"date":"2026-02-03","month":"2026-02","description":"TED recebida de ALVARO OCHIALI DE CASTRO BOARETTO","counterparty":"","category":"Entre Contas","value":10068.5,"kind":"entry_other"},{"date":"2026-02-03","month":"2026-02","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":18500.0,"kind":"pix_in"},{"date":"2026-02-04","month":"2026-02","description":"Pagamento para PM MARILIA","counterparty":"","category":"Conta Casa","value":-650.49,"kind":"out_other"},{"date":"2026-02-04","month":"2026-02","description":"Pix enviado para Telefonica Brasil S.A.","counterparty":"Telefonica Brasil S.A.","category":"Conta Casa","value":-102.07,"kind":"pix_out"},{"date":"2026-02-04","month":"2026-02","description":"Pix enviado para Companhia Paulista de Forca e Luz","counterparty":"Companhia Paulista de Forca e Luz","category":"Conta Casa","value":-168.38,"kind":"pix_out"},{"date":"2026-02-05","month":"2026-02","description":"Pix enviado para Pjbank Pagamentos S.A.","counterparty":"Pjbank Pagamentos S.A.","category":"Conta Casa","value":-602.78,"kind":"pix_out"},{"date":"2026-02-06","month":"2026-02","description":"Pix enviado para Edson de Jesus Russo","counterparty":"Edson de Jesus Russo","category":"Extra","value":-30.0,"kind":"pix_out"},{"date":"2026-02-06","month":"2026-02","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":890.0,"kind":"pix_in"},{"date":"2026-02-06","month":"2026-02","description":"Pix enviado para Rosemary Bassani Carneiro","counterparty":"Rosemary Bassani Carneiro","category":"Extra","value":-120.0,"kind":"pix_out"},{"date":"2026-02-08","month":"2026-02","description":"Pix enviado para Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":-1500.0,"kind":"pix_out"},{"date":"2026-02-09","month":"2026-02","description":"Pix enviado para Edson de Jesus Russo","counterparty":"Edson de Jesus Russo","category":"Extra","value":-5.0,"kind":"pix_out"},{"date":"2026-02-09","month":"2026-02","description":"Pagamento para DAS - SIMPLES NACIONAL","counterparty":"","category":"Imposto DAS","value":-584.82,"kind":"out_other"},{"date":"2026-02-10","month":"2026-02","description":"Pix enviado para Pagar.Me S.A.","counterparty":"Pagar.Me S.A.","category":"Extra","value":-104.86,"kind":"pix_out"},{"date":"2026-02-11","month":"2026-02","description":"Pix enviado para Ana Carolina Aragao","counterparty":"Ana Carolina Aragao","category":"Extra","value":-7.0,"kind":"pix_out"},{"date":"2026-02-12","month":"2026-02","description":"Pix enviado para Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":-300.0,"kind":"pix_out"},{"date":"2026-02-12","month":"2026-02","description":"Pix enviado para Hubla Tecnologia Limitada","counterparty":"Hubla Tecnologia Limitada","category":"Extra","value":-297.0,"kind":"pix_out"},{"date":"2026-02-14","month":"2026-02","description":"Pix enviado para Pagar.Me S.A.","counterparty":"Pagar.Me S.A.","category":"Extra","value":-64.03,"kind":"pix_out"},{"date":"2026-02-15","month":"2026-02","description":"Pix enviado para Fernando Scandura","counterparty":"Fernando Scandura","category":"Extra","value":-160.0,"kind":"pix_out"},{"date":"2026-02-16","month":"2026-02","description":"Pix enviado para Neide Fernandes Guedes de Sa","counterparty":"Neide Fernandes Guedes de Sa","category":"Extra","value":-270.0,"kind":"pix_out"},{"date":"2026-02-17","month":"2026-02","description":"Pix enviado para Ituran Servicos Ltda","counterparty":"Ituran Servicos Ltda","category":"Conta Fixa","value":-273.88,"kind":"pix_out"},{"date":"2026-02-18","month":"2026-02","description":"Pix enviado para Ewerton Faria Bastos 08840256830","counterparty":"Ewerton Faria Bastos 08840256830","category":"Extra","value":-12.0,"kind":"pix_out"},{"date":"2026-02-19","month":"2026-02","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":1590.0,"kind":"pix_in"},{"date":"2026-02-19","month":"2026-02","description":"Pagamento para UNIMED DE MARILIA COOPERATIVA","counterparty":"","category":"Conta Fixa","value":-434.43,"kind":"out_other"},{"date":"2026-02-20","month":"2026-02","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":18500.0,"kind":"pix_in"},{"date":"2026-02-21","month":"2026-02","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":6000.0,"kind":"pix_in"},{"date":"2026-02-24","month":"2026-02","description":"Pix enviado para 58.092.182 Gilberto Mastrote Faria","counterparty":"58.092.182 Gilberto Mastrote Faria","category":"Extra","value":-10.0,"kind":"pix_out"},{"date":"2026-02-25","month":"2026-02","description":"Pix enviado para Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":-1000.0,"kind":"pix_out"},{"date":"2026-02-26","month":"2026-02","description":"Pix recebido de Victoria de Castro Boaretto","counterparty":"Victoria de Castro Boaretto","category":"Conta Fixa","value":960.0,"kind":"pix_in"},{"date":"2026-02-27","month":"2026-02","description":"Pagamento para PJBANK PAGAMENTOS S.A.","counterparty":"","category":"Conta Casa","value":-242.4,"kind":"out_other"},{"date":"2026-02-27","month":"2026-02","description":"Pix enviado para Aurelino Rodrigues Mesquita","counterparty":"Aurelino Rodrigues Mesquita","category":"Conta Fixa","value":-300.0,"kind":"pix_out"},{"date":"2026-02-27","month":"2026-02","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Conta Casa","value":-319.9,"kind":"pix_out"},{"date":"2026-02-27","month":"2026-02","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Conta Casa","value":-302.06,"kind":"pix_out"},{"date":"2026-02-27","month":"2026-02","description":"Pix enviado para Lura Design Ltda","counterparty":"Lura Design Ltda","category":"Conta Casa","value":-382.33,"kind":"pix_out"},{"date":"2026-02-28","month":"2026-02","description":"Pix enviado para Madeiramadeira Comercio Eletronico S/A","counterparty":"Madeiramadeira Comercio Eletronico S/A","category":"Conta Casa","value":-255.64,"kind":"pix_out"},{"date":"2026-03-02","month":"2026-03","description":"Pix enviado para Rm Tintas Ltda","counterparty":"Rm Tintas Ltda","category":"Extra","value":-40.0,"kind":"pix_out"},{"date":"2026-03-02","month":"2026-03","description":"Pix enviado para Alberto da Silva Pedroso","counterparty":"Alberto da Silva Pedroso","category":"Conta Casa","value":-120.0,"kind":"pix_out"},{"date":"2026-03-02","month":"2026-03","description":"Pix enviado para Alberto da Silva Pedroso","counterparty":"Alberto da Silva Pedroso","category":"Conta Casa","value":-120.0,"kind":"pix_out"},{"date":"2026-03-03","month":"2026-03","description":"Pix enviado para Alberto da Silva Pedroso","counterparty":"Alberto da Silva Pedroso","category":"Conta Casa","value":-120.0,"kind":"pix_out"},{"date":"2026-03-04","month":"2026-03","description":"Pix enviado para Companhia Paulista de Forca e Luz","counterparty":"Companhia Paulista de Forca e Luz","category":"Conta Casa","value":-166.93,"kind":"pix_out"},{"date":"2026-03-04","month":"2026-03","description":"Pagamento para UNIMED DE MARILIA COOPERATIVA","counterparty":"","category":"Conta Fixa","value":-577.89,"kind":"out_other"},{"date":"2026-03-04","month":"2026-03","description":"Pagamento para PJBANK PAGAMENTOS S A_1","counterparty":"","category":"Conta Casa","value":-602.78,"kind":"out_other"},{"date":"2026-03-05","month":"2026-03","description":"Pix enviado para Rodrigo Silva Batista","counterparty":"Rodrigo Silva Batista","category":"Conta Casa","value":-980.0,"kind":"pix_out"},{"date":"2026-03-05","month":"2026-03","description":"Pix enviado para 11.091.615 Fernanda de Souza da Silva","counterparty":"11.091.615 Fernanda de Souza da Silva","category":"Conta Casa","value":-500.0,"kind":"pix_out"},{"date":"2026-03-05","month":"2026-03","description":"Pix enviado para 49.973.344 Ailton Aparecido de Lima","counterparty":"49.973.344 Ailton Aparecido de Lima","category":"Conta Casa","value":-60.0,"kind":"pix_out"},{"date":"2026-03-12","month":"2026-03","description":"Pix recebido de Alvaro Boaretto Ltda","counterparty":"Alvaro Boaretto Ltda","category":"Entre Contas","value":3324.44,"kind":"pix_in"},{"date":"2026-03-13","month":"2026-03","description":"Pix enviado para Amazon Serviços de Varejo do Brasil Ltda.","counterparty":"Amazon Serviços de Varejo do Brasil Ltda.","category":"Conta Casa","value":-221.0,"kind":"pix_out"},{"date":"2026-03-14","month":"2026-03","description":"Pix enviado para Cuca Centro Automotivo Ltda","counterparty":"Cuca Centro Automotivo Ltda","category":"Extra","value":-197.0,"kind":"pix_out"},{"date":"2026-03-14","month":"2026-03","description":"Pix recebido de Ricardo Edvan Pimenta Figueiredo Ltda","counterparty":"Ricardo Edvan Pimenta Figueiredo Ltda","category":"Extra","value":250.0,"kind":"pix_in"},{"date":"2026-03-15","month":"2026-03","description":"Pix enviado para Ituran Servicos Ltda","counterparty":"Ituran Servicos Ltda","category":"Conta Fixa","value":-273.88,"kind":"pix_out"},{"date":"2026-03-16","month":"2026-03","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-43.75,"kind":"pix_out"},{"date":"2026-03-16","month":"2026-03","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-23.78,"kind":"pix_out"},{"date":"2026-03-17","month":"2026-03","description":"Pagamento para PM MARILIA","counterparty":"","category":"Conta Casa","value":-162.76,"kind":"out_other"},{"date":"2026-03-17","month":"2026-03","description":"Pagamento para PM MARILIA","counterparty":"","category":"Conta Casa","value":-218.41,"kind":"out_other"},{"date":"2026-03-17","month":"2026-03","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-39.95,"kind":"pix_out"},{"date":"2026-03-17","month":"2026-03","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-34.9,"kind":"pix_out"},{"date":"2026-03-18","month":"2026-03","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":130.0,"kind":"pix_in"},{"date":"2026-03-19","month":"2026-03","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":800.0,"kind":"pix_in"},{"date":"2026-03-19","month":"2026-03","description":"Pix enviado para Companhia Paulista de Forca e Luz","counterparty":"Companhia Paulista de Forca e Luz","category":"Conta Casa","value":-40.22,"kind":"pix_out"},{"date":"2026-03-19","month":"2026-03","description":"Pix enviado para Pix Marketplace","counterparty":"Pix Marketplace","category":"Extra","value":-184.2,"kind":"pix_out"},{"date":"2026-03-20","month":"2026-03","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":190.0,"kind":"pix_in"},{"date":"2026-03-21","month":"2026-03","description":"Pix enviado para Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":-250.0,"kind":"pix_out"},{"date":"2026-03-23","month":"2026-03","description":"Pix enviado para Rafael Vinicius Gomes Teck de Barros","counterparty":"Rafael Vinicius Gomes Teck de Barros","category":"Extra","value":-20.0,"kind":"pix_out"},{"date":"2026-03-23","month":"2026-03","description":"Pix enviado para Rosemary Bassani Carneiro","counterparty":"Rosemary Bassani Carneiro","category":"Extra","value":-20.0,"kind":"pix_out"},{"date":"2026-03-23","month":"2026-03","description":"Pix enviado para Pix Marketplace","counterparty":"Pix Marketplace","category":"Extra","value":-189.91,"kind":"pix_out"},{"date":"2026-03-24","month":"2026-03","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-77.33,"kind":"pix_out"},{"date":"2026-03-25","month":"2026-03","description":"Pix enviado para Izabela Cristina Correa de Oliveira 46703792836","counterparty":"Izabela Cristina Correa de Oliveira 46703792836","category":"Extra","value":-40.0,"kind":"pix_out"},{"date":"2026-03-25","month":"2026-03","description":"Pix enviado para Izabela Cristina Correa de Oliveira 46703792836","counterparty":"Izabela Cristina Correa de Oliveira 46703792836","category":"Extra","value":-20.0,"kind":"pix_out"},{"date":"2026-03-26","month":"2026-03","description":"Pix enviado para Paulo Henrique Belline Coradi","counterparty":"Paulo Henrique Belline Coradi","category":"Extra","value":-438.0,"kind":"pix_out"},{"date":"2026-03-27","month":"2026-03","description":"Pix enviado para Weslei Rogerio Camargo","counterparty":"Weslei Rogerio Camargo","category":"Conta Casa","value":-660.0,"kind":"pix_out"},{"date":"2026-03-27","month":"2026-03","description":"Pix enviado para Jardel Ribeiro Piaca","counterparty":"Jardel Ribeiro Piaca","category":"Extra","value":-500.0,"kind":"pix_out"},{"date":"2026-03-27","month":"2026-03","description":"Pix enviado para Marujo Spa Automotivo Ltda","counterparty":"Marujo Spa Automotivo Ltda","category":"Extra","value":-700.0,"kind":"pix_out"},{"date":"2026-03-30","month":"2026-03","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":210.0,"kind":"pix_in"},{"date":"2026-04-02","month":"2026-04","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":8350.0,"kind":"pix_in"},{"date":"2026-04-02","month":"2026-04","description":"Pix enviado para Pix Marketplace","counterparty":"Pix Marketplace","category":"Extra","value":-250.15,"kind":"pix_out"},{"date":"2026-04-02","month":"2026-04","description":"Pix enviado para Eliana Mara Ochiali de Castro Boaretto","counterparty":"Eliana Mara Ochiali de Castro Boaretto","category":"Extra","value":-14.0,"kind":"pix_out"},{"date":"2026-04-02","month":"2026-04","description":"Pix recebido de Victoria de Castro Boaretto","counterparty":"Victoria de Castro Boaretto","category":"Conta Fixa","value":2507.1,"kind":"pix_in"},{"date":"2026-04-02","month":"2026-04","description":"Pix enviado para Ricardo Edvan Pimenta Figueiredo","counterparty":"Ricardo Edvan Pimenta Figueiredo","category":"Extra","value":-80.0,"kind":"pix_out"},{"date":"2026-04-04","month":"2026-04","description":"Pix enviado para Emerson da Silva Goncalves","counterparty":"Emerson da Silva Goncalves","category":"Conta Fixa","value":-180.0,"kind":"pix_out"},{"date":"2026-04-06","month":"2026-04","description":"Pagamento para ITURAN SERVICOS LTDA","counterparty":"","category":"Conta Fixa","value":-273.88,"kind":"out_other"},{"date":"2026-04-06","month":"2026-04","description":"Pagamento para UNIMED DE MARILIA COOPERATIVA","counterparty":"","category":"Conta Fixa","value":-451.15,"kind":"out_other"},{"date":"2026-04-06","month":"2026-04","description":"Pagamento para PJBANK PAGAMENTOS S A","counterparty":"","category":"Conta Casa","value":-990.9,"kind":"out_other"},{"date":"2026-04-06","month":"2026-04","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":6000.0,"kind":"pix_in"},{"date":"2026-04-07","month":"2026-04","description":"Pix enviado para Marujo Spa Automotivo Ltda","counterparty":"Marujo Spa Automotivo Ltda","category":"Extra","value":-700.0,"kind":"pix_out"},{"date":"2026-04-07","month":"2026-04","description":"Pix enviado para Eliana Mara Ochiali de Castro Boaretto","counterparty":"Eliana Mara Ochiali de Castro Boaretto","category":"Extra","value":-130.0,"kind":"pix_out"},{"date":"2026-04-08","month":"2026-04","description":"Pix recebido de Alvaro Ochiali Castro Boaretto","counterparty":"Alvaro Ochiali Castro Boaretto","category":"Entre Contas","value":0.9,"kind":"pix_in"},{"date":"2026-04-08","month":"2026-04","description":"Pix recebido de Eliana Mara Ochiali de Castro","counterparty":"Eliana Mara Ochiali de Castro","category":"Extra","value":60.0,"kind":"pix_in"},{"date":"2026-04-08","month":"2026-04","description":"Pix enviado para Rizzo Parking And Mobility S/A","counterparty":"Rizzo Parking And Mobility S/A","category":"Extra","value":-20.0,"kind":"pix_out"},{"date":"2026-04-08","month":"2026-04","description":"Pix enviado para Taina de Souza Velozo","counterparty":"Taina de Souza Velozo","category":"Extra","value":-20.0,"kind":"pix_out"},{"date":"2026-04-08","month":"2026-04","description":"Pix enviado para Telefonica Brasil S A","counterparty":"Telefonica Brasil S A","category":"Conta Casa","value":-15.0,"kind":"pix_out"},{"date":"2026-04-08","month":"2026-04","description":"Pix enviado para Telefonica Brasil S A","counterparty":"Telefonica Brasil S A","category":"Conta Casa","value":-10.0,"kind":"pix_out"},{"date":"2026-04-08","month":"2026-04","description":"Pix enviado para M4 Produtos e Servicos Ltda","counterparty":"M4 Produtos e Servicos Ltda","category":"Extra","value":-17.0,"kind":"pix_out"},{"date":"2026-04-09","month":"2026-04","description":"Pagamento para BANCO AFINZ","counterparty":"","category":"Pedágio","value":-346.25,"kind":"out_other"},{"date":"2026-04-09","month":"2026-04","description":"Pix enviado para 54.265.554 Alisson Jesus Lamounier Silva","counterparty":"54.265.554 Alisson Jesus Lamounier Silva","category":"Conta Casa","value":-70.0,"kind":"pix_out"},{"date":"2026-04-10","month":"2026-04","description":"Pix enviado para Rodrigo Rocha da Silva","counterparty":"Rodrigo Rocha da Silva","category":"Extra","value":-180.0,"kind":"pix_out"},{"date":"2026-04-11","month":"2026-04","description":"Pix enviado para Aurelino Rodrigues Mesquita","counterparty":"Aurelino Rodrigues Mesquita","category":"Conta Fixa","value":-150.0,"kind":"pix_out"},{"date":"2026-04-12","month":"2026-04","description":"Pix enviado para Classic Br Ltda","counterparty":"Classic Br Ltda","category":"Extra","value":-216.64,"kind":"pix_out"},{"date":"2026-04-13","month":"2026-04","description":"Pagamento para DAS - SIMPLES NACIONAL","counterparty":"","category":"Imposto DAS","value":-199.47,"kind":"out_other"},{"date":"2026-04-13","month":"2026-04","description":"Pix enviado para Aibr Instituicao de Pagamento Ltda.","counterparty":"Aibr Instituicao de Pagamento Ltda.","category":"Extra","value":-420.63,"kind":"pix_out"},{"date":"2026-04-13","month":"2026-04","description":"Pix enviado para Aibr Instituicao de Pagamento Ltda.","counterparty":"Aibr Instituicao de Pagamento Ltda.","category":"Extra","value":-152.73,"kind":"pix_out"},{"date":"2026-04-14","month":"2026-04","description":"Pix recebido de Eliana Mara Ochiali de Castro","counterparty":"Eliana Mara Ochiali de Castro","category":"Extra","value":1435.0,"kind":"pix_in"},{"date":"2026-04-15","month":"2026-04","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":759.0,"kind":"pix_in"},{"date":"2026-04-15","month":"2026-04","description":"Pix enviado para Edson de Jesus Russo","counterparty":"Edson de Jesus Russo","category":"Extra","value":-5.0,"kind":"pix_out"},{"date":"2026-04-16","month":"2026-04","description":"Pix enviado para Maria Cristina Ioza Tokumo","counterparty":"Maria Cristina Ioza Tokumo","category":"Extra","value":-60.0,"kind":"pix_out"},{"date":"2026-04-17","month":"2026-04","description":"Pix enviado para 60.305.485 Luiz Guilherme Guimaraes Salvador","counterparty":"60.305.485 Luiz Guilherme Guimaraes Salvador","category":"Extra","value":-30.0,"kind":"pix_out"},{"date":"2026-04-20","month":"2026-04","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":200.0,"kind":"pix_in"},{"date":"2026-04-20","month":"2026-04","description":"Pix enviado para Rosemary Bassani Carneiro","counterparty":"Rosemary Bassani Carneiro","category":"Extra","value":-50.0,"kind":"pix_out"},{"date":"2026-04-23","month":"2026-04","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":50.0,"kind":"pix_in"},{"date":"2026-04-28","month":"2026-04","description":"Pix enviado para Alexandre Eduardo Wilches Ugolini Ferrazoli Perez","counterparty":"Alexandre Eduardo Wilches Ugolini Ferrazoli Perez","category":"Extra","value":-580.0,"kind":"pix_out"},{"date":"2026-04-30","month":"2026-04","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":1219.0,"kind":"pix_in"},{"date":"2026-04-30","month":"2026-04","description":"Pix enviado para Pagali Servicos de Pagamento S A","counterparty":"Pagali Servicos de Pagamento S A","category":"Extra","value":-327.92,"kind":"pix_out"},{"date":"2026-04-30","month":"2026-04","description":"Pix enviado para Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":-511.13,"kind":"pix_out"},{"date":"2026-04-30","month":"2026-04","description":"Pix enviado para Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":-5.01,"kind":"pix_out"},{"date":"2026-05-04","month":"2026-05","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-31.25,"kind":"pix_out"},{"date":"2026-05-04","month":"2026-05","description":"Pix enviado para Maria Cristina Ioza Tokumo","counterparty":"Maria Cristina Ioza Tokumo","category":"Extra","value":-115.0,"kind":"pix_out"},{"date":"2026-05-05","month":"2026-05","description":"Pix enviado para Sonia Aparecida Rossato","counterparty":"Sonia Aparecida Rossato","category":"Lazer","value":-40.0,"kind":"pix_out"},{"date":"2026-05-06","month":"2026-05","description":"Pix recebido de Victoria de Castro Boaretto","counterparty":"Victoria de Castro Boaretto","category":"Conta Fixa","value":2507.1,"kind":"pix_in"},{"date":"2026-05-07","month":"2026-05","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":1383.7,"kind":"pix_in"},{"date":"2026-05-07","month":"2026-05","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":118.0,"kind":"pix_in"},{"date":"2026-05-07","month":"2026-05","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":10000.0,"kind":"pix_in"},{"date":"2026-05-07","month":"2026-05","description":"Pagamento para PJBANK PAGAMENTOS S.A.","counterparty":"","category":"Conta Casa","value":-986.96,"kind":"out_other"},{"date":"2026-05-07","month":"2026-05","description":"Pagamento para UNIMED DE MARILIA COOPERATIVA","counterparty":"","category":"Conta Fixa","value":-451.15,"kind":"out_other"},{"date":"2026-05-07","month":"2026-05","description":"Pagamento para DAS - SIMPLES NACIONAL","counterparty":"","category":"Imposto DAS","value":-360.0,"kind":"out_other"},{"date":"2026-05-07","month":"2026-05","description":"Pix enviado para Marujo Spa Automotivo Ltda","counterparty":"Marujo Spa Automotivo Ltda","category":"Extra","value":-100.0,"kind":"pix_out"},{"date":"2026-05-07","month":"2026-05","description":"Pix enviado para 57.821.293 Rosemary Bassani Carneiro","counterparty":"57.821.293 Rosemary Bassani Carneiro","category":"Extra","value":-170.0,"kind":"pix_out"},{"date":"2026-05-07","month":"2026-05","description":"Pix enviado para Marta Regina de Oliveira Marques Ramos","counterparty":"Marta Regina de Oliveira Marques Ramos","category":"Extra","value":-28.0,"kind":"pix_out"},{"date":"2026-05-08","month":"2026-05","description":"Transferência recebida da conta investimento","counterparty":"","category":"Extra","value":387.76,"kind":"entry_other"},{"date":"2026-05-08","month":"2026-05","description":"Pagamento para ITURAN SERVICOS LTDA","counterparty":"","category":"Conta Fixa","value":-273.88,"kind":"out_other"},{"date":"2026-05-08","month":"2026-05","description":"Pix enviado para Aurelino Rodrigues Mesquita","counterparty":"Aurelino Rodrigues Mesquita","category":"Conta Fixa","value":-150.0,"kind":"pix_out"},{"date":"2026-05-09","month":"2026-05","description":"Pix enviado para Eliana Mara Ochiali de Castro Boaretto","counterparty":"Eliana Mara Ochiali de Castro Boaretto","category":"Extra","value":-100.0,"kind":"pix_out"},{"date":"2026-05-09","month":"2026-05","description":"Pix enviado para Victoria de Castro Boaretto","counterparty":"Victoria de Castro Boaretto","category":"Extra","value":-150.0,"kind":"pix_out"},{"date":"2026-05-09","month":"2026-05","description":"Pix enviado para Emerson da Silva Goncalves","counterparty":"Emerson da Silva Goncalves","category":"Conta Fixa","value":-180.0,"kind":"pix_out"},{"date":"2026-05-09","month":"2026-05","description":"Pix enviado para 26.058.910 Michel Lopes da Silva","counterparty":"26.058.910 Michel Lopes da Silva","category":"Extra","value":-70.0,"kind":"pix_out"},{"date":"2026-05-09","month":"2026-05","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":1500.71,"kind":"pix_in"},{"date":"2026-05-09","month":"2026-05","description":"Pix enviado para 54.265.554 Alisson Jesus Lamounier Silva","counterparty":"54.265.554 Alisson Jesus Lamounier Silva","category":"Conta Casa","value":-40.0,"kind":"pix_out"},{"date":"2026-05-11","month":"2026-05","description":"Pagamento para BANCO AFINZ","counterparty":"","category":"Pedágio","value":-800.85,"kind":"out_other"},{"date":"2026-05-11","month":"2026-05","description":"Pix enviado para Joao Victor Gomes Cardoso","counterparty":"Joao Victor Gomes Cardoso","category":"Extra","value":-1000.0,"kind":"pix_out"},{"date":"2026-05-11","month":"2026-05","description":"Pix enviado para Aurelino Rodrigues Mesquita","counterparty":"Aurelino Rodrigues Mesquita","category":"Conta Fixa","value":-350.0,"kind":"pix_out"},{"date":"2026-05-11","month":"2026-05","description":"Pagamento para Banco Bmg SA","counterparty":"","category":"Extra","value":-241.78,"kind":"out_other"},{"date":"2026-05-13","month":"2026-05","description":"Pix enviado para Eva Franciscato da Costa Sabaini","counterparty":"Eva Franciscato da Costa Sabaini","category":"Extra","value":-60.0,"kind":"pix_out"},{"date":"2026-05-18","month":"2026-05","description":"Pix enviado para Aurelino Rodrigues Mesquita","counterparty":"Aurelino Rodrigues Mesquita","category":"Conta Fixa","value":-350.0,"kind":"pix_out"},{"date":"2026-05-21","month":"2026-05","description":"Pix enviado para Carmen Nieves Bentancur Rubianes","counterparty":"Carmen Nieves Bentancur Rubianes","category":"Extra","value":-2394.0,"kind":"pix_out"},{"date":"2026-05-21","month":"2026-05","description":"Pix recebido de Victoria de C Boaretto","counterparty":"Victoria de C Boaretto","category":"Extra","value":798.0,"kind":"pix_in"},{"date":"2026-05-21","month":"2026-05","description":"Pagamento para MIDWAY","counterparty":"","category":"Extra","value":-300.0,"kind":"out_other"},{"date":"2026-05-23","month":"2026-05","description":"Pix recebido de Essencia Unica Ltda","counterparty":"Essencia Unica Ltda","category":"Extra","value":52.0,"kind":"pix_in"},{"date":"2026-05-26","month":"2026-05","description":"Pix recebido de Eliana Mara Ochiali de Castro","counterparty":"Eliana Mara Ochiali de Castro","category":"Extra","value":608.0,"kind":"pix_in"},{"date":"2026-05-27","month":"2026-05","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":842.0,"kind":"pix_in"},{"date":"2026-05-28","month":"2026-05","description":"Pix enviado para Victoria de Castro Boaretto","counterparty":"Victoria de Castro Boaretto","category":"Extra","value":-500.0,"kind":"pix_out"},{"date":"2026-05-29","month":"2026-05","description":"Pix enviado para Amazon Serviços de Varejo do Brasil Ltda.","counterparty":"Amazon Serviços de Varejo do Brasil Ltda.","category":"Extra","value":-48.9,"kind":"pix_out"},{"date":"2026-05-30","month":"2026-05","description":"Pix enviado para Maria Cristina Ioza Tokumo","counterparty":"Maria Cristina Ioza Tokumo","category":"Extra","value":-135.0,"kind":"pix_out"},{"date":"2026-05-30","month":"2026-05","description":"Pix enviado para Companhia Paulista de Forca e Luz","counterparty":"Companhia Paulista de Forca e Luz","category":"Conta Casa","value":-204.93,"kind":"pix_out"},{"date":"2026-05-30","month":"2026-05","description":"Pix enviado para Companhia Paulista de Forca e Luz","counterparty":"Companhia Paulista de Forca e Luz","category":"Conta Casa","value":-212.37,"kind":"pix_out"},{"date":"2026-05-30","month":"2026-05","description":"Pix enviado para Sonia Aparecida Rossato","counterparty":"Sonia Aparecida Rossato","category":"Extra","value":-40.0,"kind":"pix_out"},{"date":"2026-05-31","month":"2026-05","description":"Pix enviado para Victoria de Castro Boaretto","counterparty":"Victoria de Castro Boaretto","category":"Extra","value":-500.0,"kind":"pix_out"},{"date":"2026-06-01","month":"2026-06","description":"TED recebida de ALVARO OCHIALI DE CASTRO BOARETTO","counterparty":"","category":"Entre Contas","value":151.04,"kind":"entry_other"},{"date":"2026-06-01","month":"2026-06","description":"Pagamento para DARF/DARF-SIMPLES 0385","counterparty":"","category":"Conta Fixa","value":-747.04,"kind":"out_other"},{"date":"2026-06-02","month":"2026-06","description":"Pix enviado para Izabela Cristina Correa de Oliveira 46703792836","counterparty":"Izabela Cristina Correa de Oliveira 46703792836","category":"Extra","value":-23.0,"kind":"pix_out"},{"date":"2026-06-03","month":"2026-06","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":1247.0,"kind":"pix_in"},{"date":"2026-06-03","month":"2026-06","description":"Pix recebido de Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":213.1,"kind":"pix_in"},{"date":"2026-06-05","month":"2026-06","description":"Pix enviado para Betesporte Apostas On Line Ltda","counterparty":"Betesporte Apostas On Line Ltda","category":"Extra","value":-100.0,"kind":"pix_out"},{"date":"2026-06-05","month":"2026-06","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":922.0,"kind":"pix_in"},{"date":"2026-06-05","month":"2026-06","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":103.0,"kind":"pix_in"},{"date":"2026-06-06","month":"2026-06","description":"Pix recebido de Betesporte Apostas On Line Ltda","counterparty":"Betesporte Apostas On Line Ltda","category":"Extra","value":129.0,"kind":"pix_in"},{"date":"2026-06-07","month":"2026-06","description":"Pix enviado para Seguro Bet Ltda.","counterparty":"Seguro Bet Ltda.","category":"Extra","value":-29.0,"kind":"pix_out"},{"date":"2026-06-08","month":"2026-06","description":"Pagamento para PJBANK PAGAMENTOS S.A.","counterparty":"","category":"Conta Casa","value":-989.16,"kind":"out_other"},{"date":"2026-06-08","month":"2026-06","description":"Pagamento para UNIMED DE MARILIA COOPERATIVA","counterparty":"","category":"Conta Fixa","value":-507.83,"kind":"out_other"},{"date":"2026-06-08","month":"2026-06","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":10000.0,"kind":"pix_in"},{"date":"2026-06-08","month":"2026-06","description":"Pix recebido de Victoria de C Boaretto","counterparty":"Victoria de C Boaretto","category":"Conta Fixa","value":2507.1,"kind":"pix_in"},{"date":"2026-06-08","month":"2026-06","description":"Pix recebido de Fabio Camargo da Silva","counterparty":"Fabio Camargo da Silva","category":"Extra","value":150.0,"kind":"pix_in"},{"date":"2026-06-08","month":"2026-06","description":"Pix recebido de Panda - Seguro Bet","counterparty":"Panda - Seguro Bet","category":"Extra","value":36.34,"kind":"pix_in"},{"date":"2026-06-09","month":"2026-06","description":"Transferência recebida da conta investimento","counterparty":"","category":"Extra","value":40.55,"kind":"entry_other"},{"date":"2026-06-09","month":"2026-06","description":"Pix recebido de Victoria de Castro Boaretto","counterparty":"Victoria de Castro Boaretto","category":"Conta Fixa","value":1007.1,"kind":"pix_in"},{"date":"2026-06-09","month":"2026-06","description":"Pagamento para BANCO AFINZ","counterparty":"","category":"Pedágio","value":-271.84,"kind":"out_other"},{"date":"2026-06-09","month":"2026-06","description":"Pix enviado para Aurelino Rodrigues Mesquita","counterparty":"Aurelino Rodrigues Mesquita","category":"Conta Fixa","value":-150.0,"kind":"pix_out"},{"date":"2026-06-09","month":"2026-06","description":"Pagamento para DAS - SIMPLES NACIONAL","counterparty":"","category":"Imposto DAS","value":-600.0,"kind":"out_other"},{"date":"2026-06-09","month":"2026-06","description":"Pix enviado para Ea Entretenimento e Esportes","counterparty":"Ea Entretenimento e Esportes","category":"Extra","value":-10.0,"kind":"pix_out"},{"date":"2026-06-10","month":"2026-06","description":"Pix enviado para Izabela Cristina Correa de Oliveira 46703792836","counterparty":"Izabela Cristina Correa de Oliveira 46703792836","category":"Extra","value":-36.0,"kind":"pix_out"},{"date":"2026-06-10","month":"2026-06","description":"Pix enviado para Cda Gaming Ltda","counterparty":"Cda Gaming Ltda","category":"Extra","value":-5.0,"kind":"pix_out"},{"date":"2026-06-10","month":"2026-06","description":"Pix enviado para 54.265.554 Alisson Jesus Lamounier Silva","counterparty":"54.265.554 Alisson Jesus Lamounier Silva","category":"Conta Fixa","value":-40.0,"kind":"pix_out"},{"date":"2026-06-11","month":"2026-06","description":"Pix recebido de Cda Gaming Ltda","counterparty":"Cda Gaming Ltda","category":"Extra","value":15.32,"kind":"pix_in"},{"date":"2026-06-11","month":"2026-06","description":"Pix recebido de Ea Entretenimento e Esportes","counterparty":"Ea Entretenimento e Esportes","category":"Extra","value":23.24,"kind":"pix_in"},{"date":"2026-06-11","month":"2026-06","description":"Pix enviado para Select Operations Ltda","counterparty":"Select Operations Ltda","category":"Extra","value":-1.0,"kind":"pix_out"},{"date":"2026-06-12","month":"2026-06","description":"Pix recebido de Eliana Mara Ochiali de Castro","counterparty":"Eliana Mara Ochiali de Castro","category":"Extra","value":300.0,"kind":"pix_in"},{"date":"2026-06-15","month":"2026-06","description":"Pix enviado para Alvaro Ochiali de Castro Boaretto","counterparty":"Alvaro Ochiali de Castro Boaretto","category":"Entre Contas","value":-73.48,"kind":"pix_out"},{"date":"2026-06-15","month":"2026-06","description":"Transferência recebida da conta investimento","counterparty":"","category":"Entre Contas","value":169.7,"kind":"entry_other"},{"date":"2026-06-15","month":"2026-06","description":"Pix recebido de Isaac Tecnologia & Servicos Ltda","counterparty":"Isaac Tecnologia & Servicos Ltda","category":"Extra","value":125.0,"kind":"pix_in"},{"date":"2026-06-19","month":"2026-06","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-100.0,"kind":"pix_out"},{"date":"2026-06-19","month":"2026-06","description":"Pix enviado para Maria Cristina Ioza Tokumo","counterparty":"Maria Cristina Ioza Tokumo","category":"Extra","value":-10.0,"kind":"pix_out"},{"date":"2026-06-22","month":"2026-06","description":"Pix enviado para Pagar.Me S.A.","counterparty":"Pagar.Me S.A.","category":"Extra","value":-102.0,"kind":"pix_out"},{"date":"2026-06-23","month":"2026-06","description":"Pix enviado para Pagar.Me S.A.","counterparty":"Pagar.Me S.A.","category":"Extra","value":-167.0,"kind":"pix_out"},{"date":"2026-06-23","month":"2026-06","description":"Pix enviado para Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","counterparty":"Shpp Brasil Instituicao de Pagamento e Servicos de Pagamentos Ltda","category":"Extra","value":-100.0,"kind":"pix_out"},{"date":"2026-06-24","month":"2026-06","description":"Pix enviado para Vinícius Assad de Magalhães","counterparty":"Vinícius Assad de Magalhães","category":"Extra","value":-145.0,"kind":"pix_out"},{"date":"2026-06-24","month":"2026-06","description":"Pix enviado para Izabela Cristina Correa de Oliveira 46703792836","counterparty":"Izabela Cristina Correa de Oliveira 46703792836","category":"Extra","value":-12.0,"kind":"pix_out"},{"date":"2026-06-25","month":"2026-06","description":"Pix recebido de Associacao Beneficien","counterparty":"Associacao Beneficien","category":"Pagamento HPAL","value":460.0,"kind":"pix_in"},{"date":"2026-06-25","month":"2026-06","description":"Pix enviado para Rse Brand Shoes Bag Ltda","counterparty":"Rse Brand Shoes Bag Ltda","category":"Extra","value":-401.32,"kind":"pix_out"},{"date":"2026-06-26","month":"2026-06","description":"Pix enviado para Rosemary Bassani Carneiro","counterparty":"Rosemary Bassani Carneiro","category":"Extra","value":-40.0,"kind":"pix_out"},{"date":"2026-06-27","month":"2026-06","description":"Pix enviado para 62088511 Kaio Fernando Rondon","counterparty":"62088511 Kaio Fernando Rondon","category":"Extra","value":-30.0,"kind":"pix_out"},{"date":"2026-06-28","month":"2026-06","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":20.0,"kind":"pix_in"},{"date":"2026-06-29","month":"2026-06","description":"Pix recebido de Bruna Furtado Zamora","counterparty":"Bruna Furtado Zamora","category":"Conta Casa","value":140.0,"kind":"pix_in"},{"date":"2026-06-30","month":"2026-06","description":"Pix recebido de Secr. da Receita Federal -  Lote 2026/02 - Rms 0148","counterparty":"Secr. da Receita Federal -  Lote 2026/02 - Rms 0148","category":"Extra","value":5159.95,"kind":"pix_in"},{"date":"2026-06-30","month":"2026-06","description":"Pix enviado para Classic Br Ltda","counterparty":"Classic Br Ltda","category":"Extra","value":-438.78,"kind":"pix_out"}];
+    const partialMonths = new Set(["2026-01", "2026-07"]);
+
+    const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const pct = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const monthFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+    const compactMonthFmt = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit", timeZone: "UTC" });
+
+    const colors = ["#4f8cff","#30e3a2","#ff9f43","#a978ff","#4ed7e8","#ff5e7a","#ffd166","#7ee081","#8896ff","#d98cff"];
+    let mode = "month";
+    let selectedMonth = "2026-06";
+    const charts = {};
+
+    function monthToDate(month) {
+      const [y,m] = month.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, 1));
+    }
+    function dateToMonth(d) {
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}`;
+    }
+    function addMonths(month, delta) {
+      const d = monthToDate(month);
+      d.setUTCMonth(d.getUTCMonth() + delta);
+      return dateToMonth(d);
+    }
+    function monthName(month) {
+      const name = monthFmt.format(monthToDate(month));
+      return name.charAt(0).toUpperCase() + name.slice(1);
+    }
+    function compactMonth(month) {
+      return compactMonthFmt.format(monthToDate(month)).replace(".", "");
+    }
+    function sum(rows, selector) {
+      return rows.reduce((acc, row) => acc + selector(row), 0);
+    }
+    function groupSum(rows, keyFn, valueFn) {
+      const map = new Map();
+      rows.forEach(row => {
+        const key = keyFn(row) || "Não informado";
+        map.set(key, (map.get(key) || 0) + valueFn(row));
+      });
+      return [...map.entries()].sort((a,b) => b[1] - a[1]);
+    }
+    function truncate(text, size=29) {
+      return text.length > size ? text.slice(0, size - 1) + "…" : text;
+    }
+
+    const allMonths = [...new Set([
+      ...creditData.map(d => d.billMonth),
+      ...accountData.map(d => d.month)
+    ])].sort();
+
+    function setupMonthSelect() {
+      const select = document.getElementById("monthSelect");
+      select.innerHTML = allMonths.map(m => {
+        const suffix = partialMonths.has(m) ? " · parcial" : "";
+        return `<option value="${m}">${monthName(m)}${suffix}</option>`;
+      }).join("");
+      select.value = selectedMonth;
+      select.addEventListener("change", e => {
+        selectedMonth = e.target.value;
+        updateDashboard();
+      });
+    }
+
+    function getPeriod(kind = "current") {
+      if (mode === "all") {
+        return kind === "current"
+          ? { start: allMonths[0], end: allMonths[allMonths.length - 1], months: [...allMonths] }
+          : null;
+      }
+      const length = mode === "quarter" ? 3 : 1;
+      const end = kind === "current" ? selectedMonth : addMonths(selectedMonth, -length);
+      const start = addMonths(end, -(length - 1));
+      const months = Array.from({length}, (_,i) => addMonths(start, i));
+      return {start, end, months};
+    }
+
+    function inPeriod(month, period) {
+      return month >= period.start && month <= period.end;
+    }
+
+    function filteredData(period) {
+      return {
+        credit: creditData.filter(d => inPeriod(d.billMonth, period)),
+        account: accountData.filter(d => inPeriod(d.month, period))
+      };
+    }
+
+    function metrics(period) {
+      if (!period) return null;
+      const data = filteredData(period);
+      return {
+        credit: sum(data.credit, d => d.value),
+        entry: sum(data.account.filter(d => d.value > 0), d => d.value),
+        exit: Math.abs(sum(data.account.filter(d => d.value < 0), d => d.value))
+      };
+    }
+
+    function setChange(id, current, previous, costMetric=false) {
+      const el = document.getElementById(id);
+      if (previous === null || previous === undefined || previous === 0) {
+        el.textContent = "— n/d";
+        el.className = "change neutral";
+        return;
+      }
+      const delta = ((current - previous) / Math.abs(previous)) * 100;
+      const arrow = delta >= 0 ? "↑" : "↓";
+      el.textContent = `${arrow} ${pct.format(Math.abs(delta))}%`;
+      const favorable = costMetric ? delta <= 0 : delta >= 0;
+      el.className = `change ${favorable ? "good" : "bad"}`;
+    }
+
+    function updateKPIs(current, previous) {
+      document.getElementById("kpiCredit").textContent = brl.format(current.credit);
+      document.getElementById("kpiEntry").textContent = brl.format(current.entry);
+      document.getElementById("kpiExit").textContent = brl.format(current.exit);
+      setChange("changeCredit", current.credit, previous?.credit, true);
+      setChange("changeEntry", current.entry, previous?.entry, false);
+      setChange("changeExit", current.exit, previous?.exit, true);
+    }
+
+    function setSubtitle(period) {
+      const subtitle = document.getElementById("periodSubtitle");
+      if (mode === "month") {
+        subtitle.textContent = `${monthName(period.start)} · visão consolidada de conta e fatura`;
+      } else if (mode === "quarter") {
+        subtitle.textContent = `${compactMonth(period.start)} — ${compactMonth(period.end)} · acumulado de 3 meses`;
+      } else {
+        subtitle.textContent = `${compactMonth(period.start)} — ${compactMonth(period.end)} · todo o histórico disponível`;
+      }
+    }
+
+    const noDataPlugin = {
+      id: "noData",
+      afterDraw(chart) {
+        if (chart.data.datasets.some(ds => ds.data.some(v => Number(v) > 0))) return;
+        const {ctx, chartArea} = chart;
+        if (!chartArea) return;
+        ctx.save();
+        ctx.fillStyle = "#8d94a5";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "500 13px Inter, sans-serif";
+        ctx.fillText("Sem dados neste período", (chartArea.left + chartArea.right)/2, (chartArea.top + chartArea.bottom)/2);
+        ctx.restore();
+      }
+    };
+
+    const centerTextPlugin = {
+      id: "centerText",
+      afterDraw(chart) {
+        if (chart.config.type !== "doughnut") return;
+        const total = chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
+        const meta = chart.getDatasetMeta(0);
+        if (!meta.data.length) return;
+        const {x,y} = meta.data[0];
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#9098aa";
+        ctx.font = "600 10px Inter, sans-serif";
+        ctx.fillText("TOTAL", x, y - 8);
+        ctx.fillStyle = "#f6f7fb";
+        ctx.font = "800 15px Inter, sans-serif";
+        ctx.fillText(total ? brl.format(total) : "R$ 0,00", x, y + 14);
+        ctx.restore();
+      }
+    };
+
+    function baseOptions() {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 700, easing: "easeOutQuart" },
+        interaction: { mode: "nearest", intersect: true },
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              color: "#aab0c0",
+              padding: 16,
+              usePointStyle: true,
+              pointStyle: "circle",
+              boxWidth: 7,
+              boxHeight: 7,
+              font: { family: "Inter", size: 10, weight: "600" }
+            }
+          },
+          tooltip: {
+            backgroundColor: "rgba(12,12,18,.96)",
+            titleColor: "#ffffff",
+            bodyColor: "#c9cfdd",
+            borderColor: "rgba(255,255,255,.12)",
+            borderWidth: 1,
+            padding: 12,
+            cornerRadius: 10,
+            titleFont: { family: "Inter", size: 12, weight: "700" },
+            bodyFont: { family: "Inter", size: 11, weight: "500" },
+            displayColors: true
+          }
+        }
+      };
+    }
+
+    function prepareCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return {ctx, width: rect.width, height: rect.height};
+    }
+
+    function drawNativeDoughnut(canvasId, entries) {
+      const canvas = document.getElementById(canvasId);
+      const {ctx, width, height} = prepareCanvas(canvas);
+      ctx.clearRect(0, 0, width, height);
+      const total = entries.reduce((a,e)=>a+e[1],0);
+      if (!total) {
+        ctx.fillStyle = "#8d94a5"; ctx.textAlign = "center"; ctx.font = "500 13px Inter, sans-serif";
+        ctx.fillText("Sem dados neste período", width/2, height/2);
+        return;
+      }
+      const cx = width * .5, cy = height * .43;
+      const radius = Math.min(width, height) * .27;
+      const inner = radius * .69;
+      let start = -Math.PI/2;
+      entries.forEach((e,i) => {
+        const angle = e[1]/total * Math.PI*2;
+        ctx.beginPath(); ctx.arc(cx,cy,radius,start,start+angle); ctx.arc(cx,cy,inner,start+angle,start,true); ctx.closePath();
+        ctx.fillStyle = colors[i%colors.length]; ctx.fill();
+        start += angle;
+      });
+      ctx.textAlign="center"; ctx.fillStyle="#9098aa"; ctx.font="600 10px Inter, sans-serif"; ctx.fillText("TOTAL",cx,cy-7);
+      ctx.fillStyle="#f6f7fb"; ctx.font="800 15px Inter, sans-serif"; ctx.fillText(brl.format(total),cx,cy+15);
+      const maxLegend = Math.min(entries.length, 5);
+      ctx.textAlign="left"; ctx.font="600 9px Inter, sans-serif";
+      const y = height - 40;
+      const segment = width / maxLegend;
+      entries.slice(0,maxLegend).forEach((e,i) => {
+        const x = i*segment + 8;
+        ctx.fillStyle=colors[i%colors.length]; ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#aab0c0"; ctx.fillText(truncate(e[0],16),x+8,y+3);
+      });
+    }
+
+    function drawNativeBar(canvasId, entries, accentIndex=0) {
+      const canvas = document.getElementById(canvasId);
+      const {ctx, width, height} = prepareCanvas(canvas);
+      ctx.clearRect(0,0,width,height);
+      const top = entries.slice(0,10);
+      if (!top.length) {
+        ctx.fillStyle="#8d94a5"; ctx.textAlign="center"; ctx.font="500 13px Inter, sans-serif";
+        ctx.fillText("Sem dados neste período", width/2, height/2);
+        return;
+      }
+      const left = Math.min(210, width*.42), right=20, topPad=10, bottom=12;
+      const chartW = Math.max(40,width-left-right), rowH=(height-topPad-bottom)/top.length;
+      const max = Math.max(...top.map(e=>e[1]));
+      ctx.font="600 10px Inter, sans-serif"; ctx.textBaseline="middle";
+      top.forEach((e,i)=>{
+        const y=topPad+i*rowH+rowH*.18, h=rowH*.58, w=max?chartW*e[1]/max:0;
+        ctx.fillStyle="#bcc2cf"; ctx.textAlign="right"; ctx.fillText(truncate(e[0],30),left-10,y+h/2);
+        ctx.fillStyle="rgba(255,255,255,.045)"; ctx.fillRect(left,y,chartW,h);
+        ctx.fillStyle=colors[(accentIndex+i)%colors.length]+"CC"; ctx.fillRect(left,y,w,h);
+        ctx.fillStyle="#f2f4f8"; ctx.textAlign="left"; ctx.font="700 9px Inter, sans-serif";
+        const valueX=Math.min(left+w+7,width-75); ctx.fillText(brl.format(e[1]),valueX,y+h/2);
+        ctx.font="600 10px Inter, sans-serif";
+      });
+    }
+
+    function renderDoughnut(key, canvasId, entries) {
+      if (typeof Chart === "undefined") {
+        drawNativeDoughnut(canvasId, entries);
+        return;
+      }
+      if (charts[key]) charts[key].destroy();
+      const labels = entries.map(e => e[0]);
+      const values = entries.map(e => e[1]);
+      const options = baseOptions();
+      options.cutout = "69%";
+      options.plugins.tooltip.callbacks = {
+        label(context) {
+          const total = context.dataset.data.reduce((a,b)=>a+b,0);
+          const share = total ? context.raw / total * 100 : 0;
+          return ` ${context.label}: ${brl.format(context.raw)} · ${pct.format(share)}%`;
+        }
+      };
+      charts[key] = new Chart(document.getElementById(canvasId), {
+        type: "doughnut",
+        data: { labels, datasets: [{ data: values, backgroundColor: labels.map((_,i)=>colors[i%colors.length]), borderColor: "#181821", borderWidth: 3, hoverOffset: 7 }] },
+        options,
+        plugins: [noDataPlugin, centerTextPlugin]
+      });
+    }
+
+    function renderBar(key, canvasId, entries, accentIndex=0) {
+      if (typeof Chart === "undefined") {
+        drawNativeBar(canvasId, entries, accentIndex);
+        return;
+      }
+      if (charts[key]) charts[key].destroy();
+      const top = entries.slice(0,10).reverse();
+      const labels = top.map(e => truncate(e[0], 34));
+      const values = top.map(e => e[1]);
+      const options = baseOptions();
+      options.indexAxis = "y";
+      options.plugins.legend.display = false;
+      options.plugins.tooltip.callbacks = {
+        title(items) {
+          const index = items[0].dataIndex;
+          return top[index]?.[0] || items[0].label;
+        },
+        label(context) { return ` Total: ${brl.format(context.raw)}`; }
+      };
+      options.scales = {
+        x: {
+          beginAtZero: true,
+          grid: { color: "rgba(255,255,255,.045)", drawBorder: false },
+          border: { display: false },
+          ticks: {
+            color: "#7e8799",
+            font: { family: "Inter", size: 9 },
+            callback: value => new Intl.NumberFormat("pt-BR", {notation:"compact",style:"currency",currency:"BRL",maximumFractionDigits:1}).format(value)
+          }
+        },
+        y: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: "#bcc2cf", font: { family: "Inter", size: 10, weight: "600" } }
+        }
+      };
+      charts[key] = new Chart(document.getElementById(canvasId), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: values.map((_,i) => {
+              const c = colors[(accentIndex + top.length - 1 - i) % colors.length];
+              return c + "CC";
+            }),
+            borderColor: values.map((_,i) => colors[(accentIndex + top.length - 1 - i) % colors.length]),
+            borderWidth: 1,
+            borderRadius: 7,
+            borderSkipped: false,
+            barPercentage: .72,
+            categoryPercentage: .82
+          }]
+        },
+        options,
+        plugins: [noDataPlugin]
+      });
+    }
+
+    function topInsight(entries, total, label, action) {
+      if (!entries.length || !total) return `Não há ${label.toLowerCase()} no período selecionado.`;
+      const [name, value] = entries[0];
+      return `<b>${name}</b> lidera ${action}, com ${brl.format(value)} (${pct.format(value/total*100)}% do total).`;
+    }
+
+    function updateCharts(data) {
+      const creditByCategory = groupSum(data.credit, d => d.category, d => d.value);
+      const pixOut = data.account.filter(d => d.kind === "pix_out");
+      const pixIn = data.account.filter(d => d.kind === "pix_in");
+      const pixByCategory = groupSum(pixOut, d => d.category, d => Math.abs(d.value));
+      const merchant = groupSum(data.credit, d => d.merchant, d => d.value);
+      const sent = groupSum(pixOut, d => d.counterparty, d => Math.abs(d.value));
+      const received = groupSum(pixIn, d => d.counterparty, d => d.value);
+
+      const totalCredit = sum(data.credit, d => d.value);
+      const totalPix = sum(pixOut, d => Math.abs(d.value));
+      const totalPixIn = sum(pixIn, d => d.value);
+
+      document.getElementById("totalCreditChart").textContent = brl.format(totalCredit);
+      document.getElementById("totalPixChart").textContent = brl.format(totalPix);
+
+      renderDoughnut("creditCategory", "creditCategoryChart", creditByCategory);
+      renderDoughnut("pixCategory", "pixCategoryChart", pixByCategory);
+      renderBar("creditMerchant", "creditMerchantChart", merchant, 2);
+      renderBar("pixSent", "pixSentChart", sent, 3);
+      renderBar("pixReceived", "pixReceivedChart", received, 4);
+
+      document.getElementById("insightCreditCategory").innerHTML = topInsight(creditByCategory, totalCredit, "gastos no crédito", "os gastos no crédito");
+      document.getElementById("insightPixCategory").innerHTML = topInsight(pixByCategory, totalPix, "PIX enviados", "os gastos via PIX");
+      document.getElementById("insightCreditMerchant").innerHTML = topInsight(merchant, totalCredit, "estabelecimentos", "o ranking de estabelecimentos");
+      document.getElementById("insightPixSent").innerHTML = topInsight(sent, totalPix, "PIX enviados", "os destinatários de PIX");
+      document.getElementById("insightPixReceived").innerHTML = topInsight(received, totalPixIn, "PIX recebidos", "as origens de PIX");
+    }
+
+    function monthSummary(month) {
+      const credit = sum(creditData.filter(d => d.billMonth === month), d => d.value);
+      const acc = accountData.filter(d => d.month === month);
+      const revenue = sum(acc.filter(d => d.value > 0), d => d.value);
+      const exits = Math.abs(sum(acc.filter(d => d.value < 0), d => d.value));
+      const cost = exits + credit;
+      const result = revenue - cost;
+      const margin = revenue ? result / revenue * 100 : null;
+      return {month, revenue, exits, credit, cost, result, margin};
+    }
+
+    function updateTable(period) {
+      const rows = period.months.map(monthSummary);
+      const tbody = document.getElementById("monthlyTable");
+      tbody.innerHTML = rows.map(r => {
+        const partial = partialMonths.has(r.month) ? `<span class="partial-badge">Parcial</span>` : "";
+        const margin = r.margin === null
+          ? `<span class="margin-pill na">n/d</span>`
+          : `<span class="margin-pill ${r.margin >= 0 ? "pos" : "neg"}">${pct.format(r.margin)}%</span>`;
+        return `<tr>
+          <td><div class="month-cell"><strong>${monthName(r.month)}</strong>${partial}</div></td>
+          <td class="positive">${brl.format(r.revenue)}</td>
+          <td>${brl.format(r.exits)}</td>
+          <td>${brl.format(r.credit)}</td>
+          <td>${brl.format(r.cost)}</td>
+          <td class="${r.result >= 0 ? "positive" : "negative"}">${brl.format(r.result)}</td>
+          <td>${margin}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function updateDashboard() {
+      const period = getPeriod("current");
+      const previousPeriod = getPeriod("previous");
+      const current = metrics(period);
+      const previous = metrics(previousPeriod);
+      const data = filteredData(period);
+
+      document.getElementById("monthSelect").disabled = mode === "all";
+      setSubtitle(period);
+      updateKPIs(current, previous);
+      updateCharts(data);
+      updateTable(period);
+    }
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        updateDashboard();
+      });
+    });
+
+    setupMonthSelect();
+
+    if (typeof Chart !== "undefined") {
+      Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+      Chart.defaults.color = "#9ca3b4";
+    }
+    updateDashboard();
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      if (typeof Chart !== "undefined") return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(updateDashboard, 120);
+    });
+  </script>
+</body>
+</html>
